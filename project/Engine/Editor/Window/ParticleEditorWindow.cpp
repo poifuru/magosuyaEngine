@@ -20,6 +20,69 @@ namespace {
 	void FixRange(Vector2& range) {
 		if (range.x > range.y) { range.y = range.x; }
 	}
+
+	// ===== 形のワイヤー用の小さな部品（8-4） =====
+	const Vector4 kShapeColor = { 1.0f, 0.85f, 0.2f, 0.9f };   // 形のワイヤーの色（黄色）
+	const float kPi = 3.14159265f;
+
+	Vector3 Add(const Vector3& a, const Vector3& b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
+	Vector3 Scale(const Vector3& v, float s) { return { v.x * s, v.y * s, v.z * s }; }
+	Vector3 Cross(const Vector3& a, const Vector3& b) {
+		return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
+	}
+	Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback) {
+		float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+		if (len < 1e-5f) { return fallback; }
+		return Scale(v, 1.0f / len);
+	}
+
+	// 軸 n に垂直な2本の軸 t, b を作る（HLSL の MakeBasis と同じ計算。そろえないとワイヤーと粒がずれる）
+	void MakeBasis(const Vector3& n, Vector3& t, Vector3& b) {
+		Vector3 up = (std::abs(n.y) < 0.999f) ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+		t = NormalizeOr(Cross(up, n), Vector3{ 1.0f, 0.0f, 0.0f });
+		b = Cross(n, t);
+	}
+
+	// u, v が張る平面に円を描く（u, v は長さ 1 で直交している前提）
+	void AddCircle(const Vector3& center, const Vector3& u, const Vector3& v, float radius, const Vector4& color) {
+		const int kSegments = 32;
+		LineRenderer* line = LineRenderer::GetInstance();
+		Vector3 prev = Add(center, Scale(u, radius));
+		for (int i = 1; i <= kSegments; ++i) {
+			float t = 2.0f * kPi * static_cast<float>(i) / static_cast<float>(kSegments);
+			Vector3 cur = Add(center, Add(Scale(u, std::cos(t) * radius), Scale(v, std::sin(t) * radius)));
+			line->DrawPreviewLine(prev, cur, color);
+			prev = cur;
+		}
+	}
+
+	// 向きの矢印（長さ 1）と、広がり角度の円錐（先の円 + 4本の線）
+	// 90 度以上は円錐として描けない（先が広がりすぎる）ので矢印だけにする
+	void AddSpreadGuide(const Vector3& center, const Vector3& dir, float spreadRad, const Vector4& color) {
+		LineRenderer* line = LineRenderer::GetInstance();
+		Vector3 t, b;
+		MakeBasis(dir, t, b);
+
+		// 矢印（先端に小さな羽を2本）
+		Vector3 tip = Add(center, dir);
+		Vector3 back = Add(center, Scale(dir, 0.8f));
+		line->DrawPreviewLine(center, tip, color);
+		line->DrawPreviewLine(tip, Add(back, Scale(t, 0.1f)), color);
+		line->DrawPreviewLine(tip, Add(back, Scale(t, -0.1f)), color);
+
+		if (spreadRad <= 0.001f || spreadRad >= kPi * 0.5f) { return; }
+
+		// 中心から長さ 1 の位置に、半角 spreadRad の円錐の断面（円）を描く
+		Vector4 dim = { color.x, color.y, color.z, color.w * 0.5f };   // 円錐は少し薄く
+		float ringDist = std::cos(spreadRad);
+		float ringRadius = std::sin(spreadRad);
+		Vector3 ringCenter = Add(center, Scale(dir, ringDist));
+		AddCircle(ringCenter, t, b, ringRadius, dim);
+		line->DrawPreviewLine(center, Add(ringCenter, Scale(t, ringRadius)), dim);
+		line->DrawPreviewLine(center, Add(ringCenter, Scale(t, -ringRadius)), dim);
+		line->DrawPreviewLine(center, Add(ringCenter, Scale(b, ringRadius)), dim);
+		line->DrawPreviewLine(center, Add(ringCenter, Scale(b, -ringRadius)), dim);
+	}
 }
 
 ParticleEditorWindow::ParticleEditorWindow()
@@ -178,6 +241,77 @@ void ParticleEditorWindow::RequestPreviewGrid() const {
 	line->DrawPreviewLine({ c.x, c.y, c.z - half }, { c.x, c.y, c.z + half }, { 0.3f, 0.5f, 0.9f, 0.8f });
 }
 
+void ParticleEditorWindow::RequestPreviewShape(const ParticleEffectData& d) const {
+	LineRenderer* line = LineRenderer::GetInstance();
+	const Vector3& c = previewPosition_;
+
+	// CS（8-1）と同じルールにそろえる：向きは正規化、角度は度 → ラジアン
+	Vector3 dir = NormalizeOr(d.direction, Vector3{ 0.0f, 1.0f, 0.0f });
+	float spreadRad = d.spreadAngle * (kPi / 180.0f);
+
+	const Vector3 kX = { 1.0f, 0.0f, 0.0f };
+	const Vector3 kY = { 0.0f, 1.0f, 0.0f };
+	const Vector3 kZ = { 0.0f, 0.0f, 1.0f };
+
+	switch (d.shape) {
+	case 1: {   // 球：XY・XZ・YZ の3枚の円
+		AddCircle(c, kX, kY, d.radius, kShapeColor);
+		AddCircle(c, kX, kZ, d.radius, kShapeColor);
+		AddCircle(c, kY, kZ, d.radius, kShapeColor);
+		AddSpreadGuide(c, dir, spreadRad, kShapeColor);
+		break;
+	}
+	case 2: {   // 箱：12本の辺（CS と同じくワールド軸のまま）
+		Vector3 h = Scale(d.boxSize, 0.5f);
+		// 8つの角（i のビット0 = x、ビット1 = y、ビット2 = z が + 側）
+		Vector3 corners[8];
+		for (int i = 0; i < 8; ++i) {
+			corners[i] = {
+				c.x + ((i & 1) ? h.x : -h.x),
+				c.y + ((i & 2) ? h.y : -h.y),
+				c.z + ((i & 4) ? h.z : -h.z)
+			};
+		}
+		// ビットが1つだけ違う角どうしを結ぶと、ちょうど12本の辺になる
+		for (int i = 0; i < 8; ++i) {
+			for (int bit = 1; bit <= 4; bit <<= 1) {
+				int j = i | bit;
+				if (j != i) { line->DrawPreviewLine(corners[i], corners[j], kShapeColor); }
+			}
+		}
+		AddSpreadGuide(c, dir, spreadRad, kShapeColor);
+		break;
+	}
+	case 3: {   // 円錐：底の円 + 長さ 1 先の円 + つなぐ4本の線
+		Vector3 t, b;
+		MakeBasis(dir, t, b);
+		AddCircle(c, t, b, d.radius, kShapeColor);
+
+		// ふちの粒は広がり角度ぶん外に傾く（CS 8-3）ので、先の円の半径は radius + tan(角度)
+		if (spreadRad < kPi * 0.5f - 0.01f) {
+			float topRadius = d.radius + std::tan(spreadRad);
+			Vector3 top = Add(c, dir);
+			AddCircle(top, t, b, topRadius, kShapeColor);
+			line->DrawPreviewLine(Add(c, Scale(t, d.radius)), Add(top, Scale(t, topRadius)), kShapeColor);
+			line->DrawPreviewLine(Add(c, Scale(t, -d.radius)), Add(top, Scale(t, -topRadius)), kShapeColor);
+			line->DrawPreviewLine(Add(c, Scale(b, d.radius)), Add(top, Scale(b, topRadius)), kShapeColor);
+			line->DrawPreviewLine(Add(c, Scale(b, -d.radius)), Add(top, Scale(b, -topRadius)), kShapeColor);
+		}
+		// 円錐は傾きを先の円で見せているので、矢印だけ出す（角度 0 を渡すと円錐ガイドは描かれない）
+		AddSpreadGuide(c, dir, 0.0f, kShapeColor);
+		break;
+	}
+	default: {  // 点：小さな十字
+		const float s = 0.1f;
+		line->DrawPreviewLine(Add(c, Scale(kX, -s)), Add(c, Scale(kX, s)), kShapeColor);
+		line->DrawPreviewLine(Add(c, Scale(kY, -s)), Add(c, Scale(kY, s)), kShapeColor);
+		line->DrawPreviewLine(Add(c, Scale(kZ, -s)), Add(c, Scale(kZ, s)), kShapeColor);
+		AddSpreadGuide(c, dir, spreadRad, kShapeColor);
+		break;
+	}
+	}
+}
+
 void ParticleEditorWindow::DrawPreview(GpuParticleSystem& system, MyEngine::Rendering::Renderer* renderer) {
 	// プレビューを頼む（描かれるのはこの後の RenderScene）
 	renderer->RequestParticlePreview(selectedName_, MakePreviewCamera());
@@ -185,6 +319,13 @@ void ParticleEditorWindow::DrawPreview(GpuParticleSystem& system, MyEngine::Rend
 	// グリッドの線もこのフレームのうちに要求しておく（Renderer がプレビューの粒より先に描く）
 	if (showGrid_) {
 		RequestPreviewGrid();
+	}
+
+	// 放出の形のワイヤー（8-4）
+	if (showShape_) {
+		if (ParticleEffectData* shapeData = system.FindEffect(selectedName_)) {
+			RequestPreviewShape(*shapeData);
+		}
 	}
 
 	// 幅に合わせた正方形（大きすぎないように 360px まで）
@@ -230,6 +371,9 @@ void ParticleEditorWindow::DrawPreview(GpuParticleSystem& system, MyEngine::Rend
 		ImGui::SetNextItemWidth(80.0f);
 		ImGui::DragFloat("間隔##grid", &gridStep_, 0.05f, 0.1f, 10.0f);
 	}
+
+	// 放出の形のワイヤー表示（黄色）
+	ImGui::Checkbox("形を表示", &showShape_);
 
 	// 出し続けるエフェクトは、エディタが毎フレーム要求を出す（Pool は自分では出さないため）
 	// ウィンドウを閉じたり別のエフェクトを選ぶと要求が止まるので、止める処理はいらない
@@ -290,8 +434,13 @@ bool ParticleEditorWindow::DrawParameters(GpuParticleSystem& system, ParticleEff
 			d.shape = static_cast<uint32_t>(shape);
 			changed = true;
 		}
-		changed |= ImGui::DragFloat("半径", &d.radius, 0.01f, 0.0f, 100.0f);
-		changed |= ImGui::DragFloat3("箱の大きさ", &d.boxSize.x, 0.01f, 0.0f, 100.0f);
+		// 今の形に関係する項目だけ出す（値は消さずに残るので、形を戻せば前の値のまま）
+		if (d.shape == 1 || d.shape == 3) {   // 球・円錐
+			changed |= ImGui::DragFloat("半径", &d.radius, 0.01f, 0.0f, 100.0f);
+		}
+		if (d.shape == 2) {                    // 箱
+			changed |= ImGui::DragFloat3("箱の大きさ", &d.boxSize.x, 0.01f, 0.0f, 100.0f);
+		}
 		changed |= ImGui::DragFloat3("向き", &d.direction.x, 0.01f, -1.0f, 1.0f);
 		changed |= ImGui::DragFloat("広がり角度", &d.spreadAngle, 0.5f, 0.0f, 180.0f, "%.1f 度");
 	}

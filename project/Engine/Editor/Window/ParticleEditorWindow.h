@@ -62,4 +62,8 @@ private:
 
 	// プレビューにグリッドと中心の軸を出す（線の要求だけ。描くのは Renderer）
 	void RequestPreviewGrid() const;
+
+	// プレビューに放出の形（点・球・箱・円錐）と向き・広がり角度をワイヤーで出す（8-4）
+	bool showShape_ = true;       // 形を出すか
+	void RequestPreviewShape(const ParticleEffectData& d) const;
 };

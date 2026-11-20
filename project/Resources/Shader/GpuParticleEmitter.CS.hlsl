@@ -24,11 +24,37 @@ void main(uint3 id : SV_DispatchThreadID)
 
     uint seed = PCGHash(id.x ^ gEmitter.randomSeed);
 
-    float3 dir = normalize(RandomInSphere(seed) + float3(0.0, 1.5, 0.0)); // 上に偏ったランダム方向
     float speed = lerp(gEmitter.speed.x, gEmitter.speed.y, Random01(seed));
 
+    // ---- 出る場所（offset）と飛ぶ向き（dir）を形で決める ----
+    // 向きは基本「direction を軸に、半角 spreadAngle の円錐の中」（0 = まっすぐ、π = 全方向）
+    float3 offset = float3(0, 0, 0);
+    float3 dir = RandomInCone(gEmitter.direction, gEmitter.spreadAngle, seed);
+
+    switch (gEmitter.shape)
+    {
+        case 1: // 球：球の中から
+            offset = RandomInSphere(seed) * gEmitter.radius;
+            break;
+        case 2: // 箱：箱の中から（boxSize は全体の大きさ。ワールド軸のまま）
+            offset = (float3(Random01(seed), Random01(seed), Random01(seed)) - 0.5) * gEmitter.boxSize;
+            break;
+        case 3: // 円錐：底の円から出て、外側ほど外向きに傾く
+        {
+            float r;
+            float3 disk = RandomInDisk(gEmitter.direction, seed, r);
+            offset = disk * gEmitter.radius;
+            float3 outward = (r > 1e-4) ? disk / r : float3(0, 0, 0);
+            float angle = gEmitter.spreadAngle * r; // 中心はまっすぐ、ふちは広がり角度ぶん傾く
+            dir = normalize(gEmitter.direction * cos(angle) + outward * sin(angle));
+            break;
+        }
+        default: // 0：点
+            break;
+    }
+
     GPUParticle p = (GPUParticle) 0;
-    p.position = gEmitter.position + RandomInSphere(seed) * gEmitter.radius;
+    p.position = gEmitter.position + offset;
     p.velocity = dir * speed;
     p.lifeTime = lerp(gEmitter.lifeTime.x, gEmitter.lifeTime.y, Random01(seed));
     p.age = 0.0;

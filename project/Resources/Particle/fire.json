@@ -2,7 +2,7 @@
   "emit": {
     "burstCount": 100,
     "loop": true,
-    "rate": 300.0
+    "rate": 5640.0
   },
   "force": {
     "acceleration": [
@@ -32,9 +32,9 @@
     ],
     "endSize": 0.20000000298023224,
     "startColor": [
-      1.0,
-      0.426612913608551,
-      0.10000002384185791,
+      0.004032254219055176,
+      0.25,
+      0.0,
       1.0
     ],
     "startSize": [
@@ -43,7 +43,7 @@
     ],
     "texture": "Resources/ParticleAssets/circle2.png"
   },
-  "maxCount": 1024,
+  "maxCount": 10000,
   "shape": {
     "angleDeg": 30.0,
     "boxSize": [
@@ -56,8 +56,8 @@
       1.0,
       0.0
     ],
-    "radius": 0.30000001192092896,
-    "type": 1
+    "radius": 2.1700000762939453,
+    "type": 0
   },
   "version": 1
 }

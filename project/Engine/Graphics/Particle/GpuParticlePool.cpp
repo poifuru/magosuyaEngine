@@ -210,8 +210,14 @@ void GpuParticlePool::ApplyEffect(const ParticleEffectData& data) {
 	emitter_.shape = data.shape;
 	emitter_.radius = data.radius;
 	emitter_.boxSize = data.boxSize;
-	emitter_.direction = data.direction;
-	emitter_.spreadAngle = data.spreadAngle;   // CS がラジアンで使うなら、ここで変換する
+	// 向きは CS で軸として使うので正規化しておく（長さ 0 なら上向き）
+	{
+		Vector3 dir = data.direction;
+		float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+		emitter_.direction = (len > 1e-5f) ? Vector3{ dir.x / len, dir.y / len, dir.z / len } : Vector3{ 0.0f, 1.0f, 0.0f };
+	}
+	// JSON とエディタは「度」、CS は「ラジアン」。変換はここ1か所だけで行う
+	emitter_.spreadAngle = data.spreadAngle * (3.14159265f / 180.0f);
 	emitter_.speed = data.speed;
 	emitter_.lifeTime = data.lifeTime;
 	emitter_.acceleration = data.acceleration;

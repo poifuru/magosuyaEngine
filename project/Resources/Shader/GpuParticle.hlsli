@@ -104,3 +104,33 @@ float3 RandomInSphere(inout uint seed)
     p.z = Random01(seed) * 2.0 - 1.0;
     return normalize(p) * pow(Random01(seed), 1.0 / 3.0); // 中心に偏らないように
 }
+
+// 軸 n に垂直な2本の軸 t, b を作る（n は正規化済み）
+void MakeBasis(float3 n, out float3 t, out float3 b)
+{
+    float3 up = (abs(n.y) < 0.999) ? float3(0, 1, 0) : float3(1, 0, 0);
+    t = normalize(cross(up, n));
+    b = cross(n, t);
+}
+
+// 軸 axis を中心に、半角 halfAngle（ラジアン）の円錐の中のランダムな向き
+// cos を一様に取るのがポイント（角度を一様に取ると軸のまわりに偏る）
+float3 RandomInCone(float3 axis, float halfAngle, inout uint seed)
+{
+    float cosTheta = lerp(1.0, cos(halfAngle), Random01(seed));
+    float sinTheta = sqrt(saturate(1.0 - cosTheta * cosTheta));
+    float phi = Random01(seed) * 6.2831853;
+    float3 t, b;
+    MakeBasis(axis, t, b);
+    return t * (cos(phi) * sinTheta) + b * (sin(phi) * sinTheta) + axis * cosTheta;
+}
+
+// 半径 1 の円盤（軸に垂直）の中のランダムな点。r には中心からの距離（0〜1）を返す
+float3 RandomInDisk(float3 axis, inout uint seed, out float r)
+{
+    r = sqrt(Random01(seed)); // sqrt で面積が一様になる（中心に偏らない）
+    float phi = Random01(seed) * 6.2831853;
+    float3 t, b;
+    MakeBasis(axis, t, b);
+    return t * (cos(phi) * r) + b * (sin(phi) * r);
+}
