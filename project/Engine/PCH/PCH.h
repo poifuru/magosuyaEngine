@@ -85,6 +85,7 @@
 #include <DirectXTex.h>
 #include <json.hpp>
 using namespace nlohmann;
+#include <SDL.h>
 
 // 自作ヘッダー
 #include "MathTypes.h"
