@@ -1,77 +1,77 @@
 #include "PCH.h"
 #include "RawInput.h"
 
-void RawInput::Initialize (HWND hwnd) {
-    OutputDebugStringA ("RawInput 登録\n");
+RawInput::RawInput(HWND hwnd) {
+	Logger::GetInstance()->Log("RawInput 登録成功\n");
 	RAWINPUTDEVICE rid[2] = {};
 
-    // キーボード
-    rid[0].usUsagePage = 0x01; // 汎用デスクトップコントロール
-    rid[0].usUsage = 0x06;     // キーボード
-    rid[0].dwFlags = RIDEV_INPUTSINK; // フォーカス外でも入力取得
-    rid[0].hwndTarget = hwnd;
+	// キーボード
+	rid[0].usUsagePage = 0x01; // 汎用デスクトップコントロール
+	rid[0].usUsage = 0x06;     // キーボード
+	rid[0].dwFlags = RIDEV_INPUTSINK; // フォーカス外でも入力取得
+	rid[0].hwndTarget = hwnd;
 
-    // マウス
-    rid[1].usUsagePage = 0x01;
-    rid[1].usUsage = 0x02;     // マウス
-    rid[1].dwFlags = RIDEV_INPUTSINK;
-    rid[1].hwndTarget = hwnd;
+	// マウス
+	rid[1].usUsagePage = 0x01;
+	rid[1].usUsage = 0x02;     // マウス
+	rid[1].dwFlags = RIDEV_INPUTSINK;
+	rid[1].hwndTarget = hwnd;
 
 	BOOL result = RegisterRawInputDevices(rid, 2, sizeof(rid[0]));
 	assert(result && "RawInputの登録に失敗しました");
 }
 
 void RawInput::HandleInputMessage (LPARAM lParam) {
-    UINT size = 0;
-    if (GetRawInputData ((HRAWINPUT)lParam, RID_INPUT, nullptr, &size, sizeof (RAWINPUTHEADER)) == static_cast<UINT>(-1)) {
-        return;
-    }
-    if (size == 0) return;
+	UINT size = 0;
+	if (GetRawInputData ((HRAWINPUT)lParam, RID_INPUT, nullptr, &size, sizeof (RAWINPUTHEADER)) == static_cast<UINT>(-1)) {
+		return;
+	}
+	if (size == 0) return;
 
-    if (buffer_.size () < size) {
-        buffer_.resize (size);
-    }
+	if (buffer_.size () < size) {
+		buffer_.resize (size);
+	}
 
-    if (GetRawInputData ((HRAWINPUT)lParam, RID_INPUT, buffer_.data (), &size, sizeof (RAWINPUTHEADER)) != static_cast<UINT>(-1)) {
-        RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(buffer_.data ());
-        ParseInputData (raw);
-    }
+	if (GetRawInputData ((HRAWINPUT)lParam, RID_INPUT, buffer_.data (), &size, sizeof (RAWINPUTHEADER)) != static_cast<UINT>(-1)) {
+		RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(buffer_.data ());
+		ParseInputData (raw);
+	}
 }
 
 bool RawInput::Push (unsigned short key) const {
-    return keys_[key];
+	return keys_[key];
 }
 
 bool RawInput::Trigger (unsigned short key) const {
-    return (keys_[key] && !preKeys_[key]);
+	return (keys_[key] && !preKeys_[key]);
 }
 
 bool RawInput::Release (unsigned short key) const {
-    return (!keys_[key] && preKeys_[key]);
+	return (!keys_[key] && preKeys_[key]);
 }
 
 bool RawInput::PushMouse (int button) const {
-    if (button >= 0 && button < (int)mouseButtons_.size ()) {
-        return mouseButtons_[button];
-    }
+	if (button >= 0 && button < (int)mouseButtons_.size ()) {
+		return mouseButtons_[button];
+	}
 
-    return false;
+	return false;
 }
 
 bool RawInput::TriggerMouse (int button) const {
-    if (button >= 0 && button < (int)mouseButtons_.size ()) {
-        return (mouseButtons_[button] && !preMouseButtons_[button]);
-    }
+	if (button >= 0 && button < (int)mouseButtons_.size ()) {
+		return (mouseButtons_[button] && !preMouseButtons_[button]);
+	}
 
-    return false;
+	return false;
 }
 
 bool RawInput::ReleaseMouse (int button) const {
-    if (button >= 0 && button < (int)mouseButtons_.size ()) {
-        return (!mouseButtons_[button] && preMouseButtons_[button]);
-    }
+	if (button >= 0 && button < (int)mouseButtons_.size ()) {
+		return (!mouseButtons_[button] && preMouseButtons_[button]);
+	}
 
-    return false;
+	return false;
 }
 
 void RawInput::HandleMessageForDebug (LPARAM lParam) {

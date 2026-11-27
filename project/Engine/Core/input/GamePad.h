@@ -1,5 +1,4 @@
 #pragma once
-#include "struct.h"
 
 enum Button {
 	A,
@@ -25,6 +24,9 @@ enum LR {
 
 class GamePad {
 public:
+	GamePad();
+	~GamePad() = default;
+
 	void Initialize ();
 	void Update ();
 

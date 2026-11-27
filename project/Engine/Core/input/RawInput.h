@@ -9,10 +9,8 @@ enum MouseButton {
 
 class RawInput {  
 public:
-	RawInput() = default;
+	RawInput(HWND hwnd);
 	~RawInput() = default;
-
-    void Initialize(HWND hwnd);
 
     void HandleInputMessage (LPARAM lParam);
 

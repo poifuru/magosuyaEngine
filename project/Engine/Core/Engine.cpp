@@ -20,6 +20,7 @@ float MyEngine::LowLevel::Engine::sGpuWaitTime_ = 0.0f;
 
 MyEngine::LowLevel::Engine::Engine() = default;
 MyEngine::LowLevel::Engine::~Engine() {
+	InputManager::GetInstance()->Finalize();
 	WindowsAPI::GetInstance()->Finalize();
 }
 

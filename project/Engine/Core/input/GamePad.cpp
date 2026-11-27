@@ -1,7 +1,7 @@
 #include "PCH.h"
 #include "GamePad.h"
 
-void GamePad::Initialize () {
+GamePad::GamePad() {
 	state_ = {};
 	preState_ = {};
 	controllerIndex_ = 0;

@@ -14,6 +14,9 @@
 #include "GpuParticleSystem.h"
 
 Game::Game() {
+	// 文字コードを統一する
+	SetConsoleOutputCP(CP_UTF8);
+
 	// 起動時間の計測（Loggerの初期化はEngine::Initialize内なので、それより後に終わるスコープだけ計測する）
 	SCOPE_TIMER("Game::Game 全体");
 

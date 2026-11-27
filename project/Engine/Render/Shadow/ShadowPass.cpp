@@ -73,11 +73,11 @@ void MyEngine::Rendering::ShadowPass::ApplySettings(PSODescriptor& desc) const {
 
 void MyEngine::Rendering::ShadowPass::ImGui() {
 #ifdef USEIMGUI
-	ImGui::DragFloat("範囲", &range_, 0.5f, 1.0f, 500.0f);
-	ImGui::DragFloat("バイアス", &bias_, 0.0001f, 0.0f, 0.05f, "%.4f");
+	//ImGui::DragFloat("範囲", &range_, 0.5f, 1.0f, 500.0f);
+	//ImGui::DragFloat("バイアス", &bias_, 0.0001f, 0.0f, 0.05f, "%.4f");
 
-	// 物体の形が白黒で見えればシャドウパスは成功（真っ白なら何も描かれていない）
-	ImGui::Image((ImTextureID)shadowMap_->GetSrvGpuHandle().ptr, ImVec2(256.0f, 256.0f));
+	//// 物体の形が白黒で見えればシャドウパスは成功（真っ白なら何も描かれていない）
+	//ImGui::Image((ImTextureID)shadowMap_->GetSrvGpuHandle().ptr, ImVec2(256.0f, 256.0f));
 #endif
 }
 
