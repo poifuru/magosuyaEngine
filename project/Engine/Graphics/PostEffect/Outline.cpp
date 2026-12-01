@@ -19,6 +19,7 @@ void Outline::Initialize(ID3D12Device* device) {
 }
 
 void Outline::ImGui() {
+#ifdef USEIMGUI
 	bool changed = false;
 	changed |= ImGui::ColorEdit4("色##Outline", &param_.color.x);
 	changed |= ImGui::DragFloat("しきい値##Outline", &param_.edgeThreshold, 0.001f, 0.0f, 1.0f, "%.4f");
@@ -30,6 +31,7 @@ void Outline::ImGui() {
 	if (changed) {
 		buffer_->Update(param_);
 	}
+#endif
 }
 
 const char* Outline::GetDisplayName() const {

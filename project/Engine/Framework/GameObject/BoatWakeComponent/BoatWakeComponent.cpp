@@ -129,6 +129,7 @@ void BoatWakeComponent::Update() {
 }
 
 void BoatWakeComponent::ImGui() {
+#ifdef USEIMGUI
 	ImGui::Separator();
 	ImGui::Text("航跡の設定");
 	ImGui::DragFloat("出す間隔", &spawnInterval_, 0.05f, 0.1f, 5.0f);
@@ -147,6 +148,7 @@ void BoatWakeComponent::ImGui() {
 	auto* heap = GetGameObject()->GetContext()->heapManager;
 	D3D12_GPU_DESCRIPTOR_HANDLE handle = heap->GetGpuHandle(rippleSim_.GetTextureSrvIndex());
 	ImGui::Image((ImTextureID)handle.ptr, ImVec2(256, 256));
+#endif
 }
 
 void BoatWakeComponent::Serialize(json& j) const {

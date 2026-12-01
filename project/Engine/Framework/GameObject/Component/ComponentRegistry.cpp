@@ -54,6 +54,7 @@ const std::vector<ComponentEntry>& ComponentRegistry::GetEntries() {
 
 // 追加メニューの描画
 void ComponentRegistry::DrawAddComponentMenu(GameObject* obj) {
+#ifdef USEIMGUI
 	if (!obj) return;
 	const auto& entries = GetEntries();
 	// 表示したいカテゴリ一覧
@@ -77,6 +78,7 @@ void ComponentRegistry::DrawAddComponentMenu(GameObject* obj) {
 			ImGui::EndMenu();
 		}
 	}
+#endif
 }
 
 // JSONからの復元

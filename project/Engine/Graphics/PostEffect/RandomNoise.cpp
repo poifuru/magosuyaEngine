@@ -15,6 +15,7 @@ void RandomNoise::Initialize(ID3D12Device* device) {
 }
 
 void RandomNoise::ImGui() {
+#ifdef USEIMGUI
 	bool changed = false;
 	changed |= ImGui::DragFloat("強さ##Noise", &param_.intensity, 0.005f, 0.0f, 1.0f, "%.3f");
 
@@ -22,6 +23,7 @@ void RandomNoise::ImGui() {
 	if (changed) {
 		buffer_->Update(param_);
 	}
+#endif
 }
 
 const char* RandomNoise::GetDisplayName() const {

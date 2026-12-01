@@ -11,6 +11,7 @@
 #include "SceneManager.h"
 #include "StartupSceneSettings.h"
 
+#ifdef USEIMGUI
 HierarchyWindow::HierarchyWindow() 
 	: IEditorWindow("ヒエラルキー", true) {
 }
@@ -264,3 +265,4 @@ void HierarchyWindow::LoadScene(
 		}
 	}
 }
+#endif

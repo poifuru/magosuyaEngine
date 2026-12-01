@@ -132,8 +132,10 @@ void PlayScene::Initialize() {
 		dissolve->SetMaskTextureIndex(noiseIndex);
 	}
 
+#ifdef USEIMGUI
 	// EditorManagerにContextをセット
 	EditorManager::GetInstance()->SetSceneContext(context_);
+#endif
 }
 
 void PlayScene::TogglePause() {

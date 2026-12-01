@@ -87,6 +87,7 @@ namespace {
 	};
 #pragma endregion
 
+#ifdef USEIMGUI
 #pragma region エディタで編集する
 	struct LightParamEditor {
 		void operator()(Directional& p) const {
@@ -121,6 +122,7 @@ namespace {
 		}
 	};
 #pragma endregion
+#endif
 
 #pragma region 更新処理
 	struct LightTransformSync {
@@ -194,6 +196,7 @@ void LightComponent::Update() {
 }
 
 void LightComponent::ImGui() {
+#ifdef USEIMGUI
 	// ライトタイプの切り替え
 	const char* types[] = { "平行光源", "点光源", "スポットライト", "面光源" };
 	int currentType = static_cast<int>(param_.index());
@@ -206,6 +209,7 @@ void LightComponent::ImGui() {
 
 	// 個別パラメータの編集
 	std::visit(LightParamEditor{}, param_);
+#endif
 }
 
 void LightComponent::Serialize(json& j) const {

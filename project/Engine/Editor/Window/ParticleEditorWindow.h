@@ -5,6 +5,7 @@
 #include <set>
 #include <string>
 
+#ifdef USEIMGUI
 namespace MyEngine::Rendering {
 	class Renderer;
 }
@@ -67,3 +68,4 @@ private:
 	bool showShape_ = true;       // 形を出すか
 	void RequestPreviewShape(const ParticleEffectData& d) const;
 };
+#endif

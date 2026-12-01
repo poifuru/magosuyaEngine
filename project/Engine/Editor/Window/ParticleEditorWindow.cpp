@@ -11,6 +11,7 @@
 #include "Renderer.h"
 #include "LineRenderer.h"
 
+#ifdef USEIMGUI
 namespace {
 	// Combo の表示名（並びは enum / 番号と同じにする）
 	const char* kShapeNames[] = { "点", "球", "箱", "円錐" };
@@ -494,3 +495,4 @@ bool ParticleEditorWindow::DrawParameters(GpuParticleSystem& system, ParticleEff
 
 	return changed;
 }
+#endif

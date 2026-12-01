@@ -17,6 +17,7 @@ void Dissolve::Initialize(ID3D12Device* device) {
 }
 
 void Dissolve::ImGui() {
+#ifdef USEIMGUI
 	bool changed = false;
 	changed |= ImGui::DragFloat("しきい値##Dissolve", &param_.threshold, 0.01f, 0.0f, 1.0f);
 	changed |= ImGui::DragFloat("縁の幅##Dissolve", &param_.edgeWidth, 0.005f, 0.0f, 0.2f);
@@ -26,6 +27,7 @@ void Dissolve::ImGui() {
 	if (changed) {
 		buffer_->Update(param_);
 	}
+#endif
 }
 
 const char* Dissolve::GetDisplayName() const {

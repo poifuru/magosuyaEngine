@@ -11,6 +11,7 @@
 #include "WaterSurfaceComponent.h"
 #include "SpriteComponent.h"
 
+#ifdef USEIMGUI
 void LevelEditor::Initialize(SceneContext* context) {
 	context_ = context;
 }
@@ -181,3 +182,4 @@ void LevelEditor::LoadScene(const std::string& fileName,
 		}
 	}
 }
+#endif

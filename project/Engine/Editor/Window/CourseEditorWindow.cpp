@@ -4,9 +4,8 @@
 #include "BaseScene.h"
 #include "GameObject.h"
 #include "BoatDriverComponent.h"
-#include <algorithm>
-#include <cmath>
 
+#ifdef USEIMGUI
 namespace {
 	// 色（ImGui の DrawList 用）
 	const ImU32 kBgColor = IM_COL32(24, 34, 46, 255);         // 背景（海）
@@ -101,7 +100,6 @@ void CourseEditorWindow::FitView(const BoatDriverComponent* driver, const ImVec2
 }
 
 void CourseEditorWindow::UpdateAndDraw(const EditorContext& context) {
-#ifdef USEIMGUI
 	if (!isOpen_) return;
 
 	ImGui::SetNextWindowSize(ImVec2(900.0f, 560.0f), ImGuiCond_FirstUseEver);
@@ -129,11 +127,9 @@ void CourseEditorWindow::UpdateAndDraw(const EditorContext& context) {
 		}
 	}
 	ImGui::End();
-#endif
 }
 
 void CourseEditorWindow::DrawSidePanel(BoatDriverComponent* driver) {
-#ifdef USEIMGUI
 	ImGui::Text("Target: %s", driver->GetGameObject() ? driver->GetGameObject()->GetName().c_str() : "-");
 	ImGui::Separator();
 
@@ -207,11 +203,9 @@ void CourseEditorWindow::DrawSidePanel(BoatDriverComponent* driver) {
 	ImGui::BeginChild("CourseList", ImVec2(0.0f, 0.0f), false);
 	driver->DrawWaypointList();
 	ImGui::EndChild();
-#endif
 }
 
 void CourseEditorWindow::DrawMap(BoatDriverComponent* driver) {
-#ifdef USEIMGUI
 	canvasPos_ = ImGui::GetCursorScreenPos();
 	canvasSize_ = ImGui::GetContentRegionAvail();
 	if (canvasSize_.x < 50.0f || canvasSize_.y < 50.0f) return;
@@ -456,5 +450,5 @@ void CourseEditorWindow::DrawMap(BoatDriverComponent* driver) {
 	}
 
 	dl->PopClipRect();
-#endif
 }
+#endif

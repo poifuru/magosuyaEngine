@@ -1,6 +1,7 @@
 #pragma once
 #include "IEditorWindow.h"
 
+#ifdef USEIMGUI
 namespace MyEngine::LowLevel {
 	class SrvDescriptorHeapPool;
 }
@@ -148,3 +149,4 @@ private:
 	// シーン再生直前の状態を保存するメモリ
 	json sceneSnapshot_;
 };
+#endif

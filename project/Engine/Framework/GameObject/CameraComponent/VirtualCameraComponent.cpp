@@ -14,8 +14,10 @@ void VirtualCameraComponent::Initialize() {
 }
 
 void VirtualCameraComponent::ImGui() {
+#ifdef USEIMGUI
 	ImGui::DragInt("優先度", &priority_, 1, 0, 100);
 	ImGui::DragFloat("視野角", &fov_, 0.01f, 0.1f, 2.0f);
+#endif
 }
 
 void VirtualCameraComponent::Serialize(json& j) const {

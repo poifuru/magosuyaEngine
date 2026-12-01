@@ -20,8 +20,10 @@ void MainCameraComponent::Update() {
 }
 
 void MainCameraComponent::ImGui() {
+#ifdef USEIMGUI
 	ImGui::DragFloat("近クリップ", &near_, 0.1f, 0.01f, 10.0f);
 	ImGui::DragFloat("遠クリップ", &far_, 10.0f, 10.0f, 5000.0f);
+#endif
 }
 
 void MainCameraComponent::UpdateMatrix() {

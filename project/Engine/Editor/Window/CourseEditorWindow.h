@@ -1,8 +1,8 @@
 #pragma once
 #include "IEditorWindow.h"
 #include "MathTypes.h"
-#include <vector>
 
+#ifdef USEIMGUI
 class BoatDriverComponent;
 
 // ボートのコース（ウェイポイント）を真上から見たマップで編集するウィンドウ
@@ -55,3 +55,4 @@ private:
 	// プレビューの線（毎フレーム作り直す）
 	std::vector<Vector3> previewPath_;
 };
+#endif

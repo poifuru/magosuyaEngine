@@ -174,6 +174,7 @@ void VirtualFollowCamera::Update() {
 }
 
 void VirtualFollowCamera::ImGui() {
+#ifdef USEIMGUI
 	VirtualCameraComponent::ImGui(); // 親のImGui（優先度・FOV）を描画
 
 	ImGui::Separator();
@@ -202,6 +203,7 @@ void VirtualFollowCamera::ImGui() {
 	ImGui::SeparatorText("角度");
 	ImGui::SliderAngle("上下の角度", &angleX_, -80.0f, 80.0f);
 	ImGui::SliderAngle("左右の角度のずらし", &angleY_, -180.0f, 180.0f);
+#endif
 }
 
 void VirtualFollowCamera::Serialize(json& j) const {

@@ -1,6 +1,7 @@
 #pragma once
 #include "IEditorWindow.h"
 
+#ifdef USEIMGUI
 class GameObject;
 
 class HierarchyWindow : public IEditorWindow {
@@ -25,3 +26,4 @@ private:
 	char saveFileName_[128] = "defaultScene.json";
 	int selectedSceneFileIndex_ = 0;
 };
+#endif

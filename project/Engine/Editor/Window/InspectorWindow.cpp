@@ -3,6 +3,7 @@
 #include "GameObject.h"
 #include "EditorManager.h"
 
+#ifdef USEIMGUI
 InspectorWindow::InspectorWindow() 
 	: IEditorWindow("インスペクタ", true) {
 }
@@ -23,3 +24,4 @@ void InspectorWindow::UpdateAndDraw(const EditorContext& context) {
 	}
 	ImGui::End();
 }
+#endif

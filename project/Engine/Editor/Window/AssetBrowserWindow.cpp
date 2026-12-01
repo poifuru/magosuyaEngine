@@ -18,6 +18,7 @@ void AssetBrowserWindow::LoadIconTexture(TextureManager* texManager) {
 }
 
 void AssetBrowserWindow::UpdateAndDraw(const EditorContext& context) {
+#ifdef USEIMGUI
 	if (!isOpen_) return;
 
 	ImGui::Begin(name_.c_str(), &isOpen_);
@@ -148,9 +149,11 @@ void AssetBrowserWindow::UpdateAndDraw(const EditorContext& context) {
 	ImGui::EndChild();
 	ImGui::Columns(1);
 	ImGui::End();
+#endif
 }
 
 void AssetBrowserWindow::DrawDirectoryTree(const std::filesystem::path& path) {
+#ifdef USEIMGUI
 	if (!std::filesystem::exists(path) || !std::filesystem::is_directory(path)) return;
 
 	for (const auto& entry : std::filesystem::directory_iterator(path)) {
@@ -185,6 +188,7 @@ void AssetBrowserWindow::DrawDirectoryTree(const std::filesystem::path& path) {
 			}
 		}
 	}
+#endif
 }
 
 uint32_t AssetBrowserWindow::GetIconForFile(bool isDirectory, const std::string& extension) const {

@@ -1,6 +1,7 @@
 #pragma once
 #include "IEditorWindow.h"
 
+#ifdef USEIMGUI
 class GameViewWindow : public IEditorWindow {
 public:
 	// コンストラクタ
@@ -34,3 +35,4 @@ private:
 	ImVec2 gameScreenPos_ = { 0.0f, 0.0f };
 	ImVec2 gameScreenSize_ = { 0.0f, 0.0f };
 };
+#endif

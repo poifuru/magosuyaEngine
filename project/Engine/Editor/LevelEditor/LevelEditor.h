@@ -2,6 +2,7 @@
 #include "GameObject.h"
 #include "struct.h"
 
+#ifdef USEIMGUI
 struct SceneContext;
 struct CameraData;
 
@@ -35,3 +36,4 @@ private:
 	char saveFileName_[128] = "defaultScene.json";
 	int selectedSceneFileIndex_ = 0;
 };
+#endif

@@ -50,8 +50,10 @@ void ColliderComponent::Update() {
 }
 
 void ColliderComponent::ImGui() {
+#ifdef USEIMGUI
 	// エディタ上でコライダーの半径をドラッグ調整できるようにする
 	ImGui::DragFloat("半径", &radius_, 0.1f, 0.01f, 50.0f);
+#endif
 }
 
 void ColliderComponent::Serialize(json& j) const {

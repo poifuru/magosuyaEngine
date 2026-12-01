@@ -119,6 +119,7 @@ void WaterSurfaceComponent::Update() {
 }
 
 void WaterSurfaceComponent::ImGui() {
+#ifdef USEIMGUI
 	Component::ImGui();
 
 	// マテリアルの編集
@@ -229,6 +230,7 @@ void WaterSurfaceComponent::ImGui() {
 	ImGui::Text("水面に落ちる影");
 	ImGui::SliderFloat("影の濃さ (水の色)", &shadowStrength_, 0.0f, 1.0f);
 	ImGui::SliderFloat("影の濃さ (空の反射)", &shadowReflectionStrength_, 0.0f, 1.0f);
+#endif
 }
 
 void WaterSurfaceComponent::RebuildActiveWaves() {

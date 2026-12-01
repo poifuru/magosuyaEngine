@@ -9,6 +9,7 @@
 #include "TransformCommand.h"
 #include "EditorManager.h"
 
+#ifdef USEIMGUI
 GameViewWindow::GameViewWindow() 
 	: IEditorWindow("ゲーム", true) {
 
@@ -194,3 +195,4 @@ void GameViewWindow::UpdateAndDraw(const EditorContext& context) {
 		ImGui::End();
 	}
 }
+#endif

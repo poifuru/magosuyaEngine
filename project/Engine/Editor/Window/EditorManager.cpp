@@ -20,6 +20,7 @@
 #include "CourseEditorWindow.h"
 #include "ParticleEditorWindow.h"
 
+#ifdef USEIMGUI
 namespace {
 	// 現在の表示状態をチェックして安全に表示/非表示を切り替える関数
 	void SetCursorVisible(bool visible) {
@@ -85,7 +86,6 @@ void EditorManager::UpdateAndDraw(
 	MyEngine::LowLevel::SrvDescriptorHeapPool* srvHeap,
 	MyEngine::Rendering::RenderTexture* renderTexture
 ) {
-#ifdef USEIMGUI
 	// Ctrl + Z で Undo (元に戻す)
 	if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z)) {
 		CommandManager::GetInstance()->Undo();
@@ -120,7 +120,6 @@ void EditorManager::UpdateAndDraw(
 	for (auto& window : windows_) {
 		window->UpdateAndDraw(context);
 	}
-#endif
 }
 
 void EditorManager::LoadAssetBrowserIcon(TextureManager* texManager) {
@@ -378,3 +377,4 @@ void EditorManager::DrawMenuBar() {
 		ImGui::EndMenuBar();
 	}
 }
+#endif

@@ -21,6 +21,7 @@ void Fog::Initialize(ID3D12Device* device) {
 }
 
 void Fog::ImGui() {
+#ifdef USEIMGUI
 	bool changed = false;
 	changed |= ImGui::ColorEdit4("色##Fog", &param_.color.x);
 	changed |= ImGui::DragFloat("開始距離##Fog", &param_.start, 0.1f, 0.0f, 1000.0f);
@@ -34,6 +35,7 @@ void Fog::ImGui() {
 	if (changed) {
 		buffer_->Update(param_);
 	}
+#endif
 }
 
 const char* Fog::GetDisplayName() const {

@@ -16,6 +16,7 @@ void RadialBlur::Initialize(ID3D12Device* device) {
 }
 
 void RadialBlur::ImGui() {
+#ifdef USEIMGUI
 	bool changed = false;
 	changed |= ImGui::DragFloat2("中心##RadialBlur", &param_.center.x, 0.01f, 0.0f, 1.0f);
 	changed |= ImGui::DragFloat("ぼかしの幅##RadialBlur", &param_.blurWidth, 0.001f, 0.0f, 0.1f);
@@ -25,6 +26,7 @@ void RadialBlur::ImGui() {
 	if (changed) {
 		buffer_->Update(param_);
 	}
+#endif
 }
 
 const char* RadialBlur::GetDisplayName() const {

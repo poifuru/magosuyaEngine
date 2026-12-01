@@ -54,13 +54,17 @@ void WindowsAPI::Initialize(int32_t width, int32_t height) {
 	ShowWindow(hwnd_, SW_SHOW);
 }
 
+#ifdef USEIMGUI
 // Win32の標準のWndProcHandler呼び出し用前方宣言
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+#endif
 
 LRESULT CALLBACK WindowsAPI::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+#ifdef USEIMGUI
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
 		return true;
 	}
+#endif
 	
 	switch (msg) {
 	case WM_SIZE:

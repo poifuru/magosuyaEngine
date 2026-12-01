@@ -1,12 +1,10 @@
 #include "PCH.h"
 #include "ImGuiManager.h"
-#include <imgui.h>
-#include <imgui_impl_dx12.h>
-#include <imgui_impl_win32.h>
 #include "WindowsAPI.h"
 #include "SrvDescriptorHeapPool.h"
 #include "EditorManager.h"
 
+#ifdef USEIMGUI
 ImGuiManager::~ImGuiManager() {
 	Finalize();
 }
@@ -29,7 +27,6 @@ void ImGuiManager::Initialize(
 	MyEngine::LowLevel::SrvDescriptorHeapPool* heapManager,
 	TextureManager* texManager
 ) {
-#ifdef USEIMGUI
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 
@@ -89,14 +86,11 @@ void ImGuiManager::Initialize(
 
 	EditorManager::GetInstance()->Initialize();
 	EditorManager::GetInstance()->LoadAssetBrowserIcon(texManager);
-#endif
 }
 
 void ImGuiManager::Draw(ID3D12GraphicsCommandList* cmdList) {
-#ifdef USEIMGUI
 	ImGui::Render();
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cmdList);
-#endif
 }
 
 void ImGuiManager::BeginFrame(
@@ -104,13 +98,11 @@ void ImGuiManager::BeginFrame(
 	MyEngine::LowLevel::SrvDescriptorHeapPool* heapManager,
 	MyEngine::Rendering::RenderTexture* renderTexture
 ) {
-#ifdef USEIMGUI
 	ImGui_ImplWin32_NewFrame();
 	ImGui_ImplDX12_NewFrame();
 	ImGui::NewFrame();
 
 	RenderDockingSpace(device, heapManager, renderTexture);
-#endif
 }
 
 void ImGuiManager::RenderDockingSpace(
@@ -118,7 +110,6 @@ void ImGuiManager::RenderDockingSpace(
 	MyEngine::LowLevel::SrvDescriptorHeapPool* heapManager,
 	MyEngine::Rendering::RenderTexture* renderTexture
 ) {
-#ifdef USEIMGUI
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(viewport->WorkPos);
 	ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -154,7 +145,6 @@ void ImGuiManager::RenderDockingSpace(
 	EditorManager::GetInstance()->UpdateAndDraw(device, heapManager, renderTexture);
 
 	ImGui::End();
-#endif
 }
 
 void ImGuiManager::AllocDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu_desc_handle, D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu_desc_handle) {
@@ -174,3 +164,4 @@ void ImGuiManager::FreeDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCR
 	uint32_t index = mgr->GetIndex(cpu_desc_handle);
 	mgr->FreeIndex(index);
 }
+#endif

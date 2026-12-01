@@ -1,7 +1,7 @@
 #pragma once
 #include "IEditorWindow.h"
-#include <imGuizmo.h>
 
+#ifdef USEIMGUI
 class GizmoWindow : public IEditorWindow {
 public:
 	// コンストラクタ
@@ -20,4 +20,4 @@ private:
 	ImGuizmo::OPERATION currentOperation_ = ImGuizmo::TRANSLATE;
 	ImGuizmo::MODE currentMode_ = ImGuizmo::LOCAL;
 };
-
+#endif

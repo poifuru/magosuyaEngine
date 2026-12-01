@@ -75,6 +75,7 @@ Game::Game() {
 		}
 	}
 
+#ifdef USEIMGUI
 	// ImGuiの初期化
 	{
 		SCOPE_TIMER("ImGui初期化");
@@ -85,6 +86,7 @@ Game::Game() {
 			sceneManager_->GetTextureManager()
 		);
 	}
+#endif
 
 
 	// コマンドリストを実行し、GPUのアップロード完了を待つ
@@ -95,7 +97,9 @@ Game::Game() {
 }
 
 Game::~Game() {
+#ifdef USEIMGUI
 	ImGuiManager::GetInstance()->Finalize();
+#endif
 }
 
 void Game::Run() {
@@ -117,12 +121,14 @@ void Game::Run() {
  		//フレーム開始
  		engine_->BeginFrame(renderer_->GetRenderTexture()->GetDescriptorHandle());
 
+#ifdef USEIMGUI
 		// ImGui 新しいフレーム開始
 		ImGuiManager::GetInstance()->BeginFrame(
 			engine_->GetDevice(),
 			engine_->GetSrvDescriptorHeapPool(),
 			renderer_->GetFinalRenderTexture()
 		);
+#endif
 
 		// --- Update (ゲーム更新・描画コマンド登録) の計測 ---
 		auto startUpdate = std::chrono::high_resolution_clock::now();
@@ -150,8 +156,10 @@ void Game::Run() {
 			renderer_->ExecutePostProcess(peManager);
 		}
 
+#ifdef USEIMGUI
 		// ImGuiの描画コマンド積み込み
 		ImGuiManager::GetInstance()->Draw(engine_->GetCommandList());
+#endif
 		
 		auto endRender = std::chrono::high_resolution_clock::now();
 		float renderMs = std::chrono::duration<float, std::milli>(endRender - startRender).count();

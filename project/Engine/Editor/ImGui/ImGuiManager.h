@@ -1,5 +1,6 @@
 #pragma once
 
+#ifdef USEIMGUI
 namespace MyEngine::LowLevel {
 	class SrvDescriptorHeapPool;
 }
@@ -61,4 +62,4 @@ private:
 	ImGuiManager(ImGuiManager&&) = delete;
 	ImGuiManager& operator=(ImGuiManager&&) = delete;
 };
-
+#endif

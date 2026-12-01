@@ -105,6 +105,7 @@ void GameObject::UpdateTransformBuffer() {
 }
 
 void GameObject::ImGui() {
+#ifdef USEIMGUI
 	// オブジェクト名の編集
 	char nameBuf[128];
 	strcpy_s(nameBuf, name_.c_str());
@@ -178,6 +179,7 @@ void GameObject::ImGui() {
 		ComponentRegistry::DrawAddComponentMenu(this);
 		ImGui::EndPopup();
 	}
+#endif
 }
 
 json GameObject::Serialize() const {

@@ -34,6 +34,7 @@ void MyEngine::Rendering::MeshRendererComponent::Update() {
 }
 
 void MyEngine::Rendering::MeshRendererComponent::ImGui() {
+#ifdef USEIMGUI
 	// モデルパスの表示と変更（簡易的なInputText）
 	char pathBuf[256];
 	strcpy_s(pathBuf, modelPath_.c_str());
@@ -66,6 +67,7 @@ void MyEngine::Rendering::MeshRendererComponent::ImGui() {
 	if(model_) {
 		model_->ImGui("Model Material");
 	}
+#endif
 }
 
 void MyEngine::Rendering::MeshRendererComponent::Serialize(json& j) const {

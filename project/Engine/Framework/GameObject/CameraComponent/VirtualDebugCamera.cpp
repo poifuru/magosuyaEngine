@@ -91,10 +91,12 @@ void VirtualDebugCamera::Update() {
 }
 
 void VirtualDebugCamera::ImGui() {
+#ifdef USEIMGUI
 	VirtualCameraComponent::ImGui();
 	ImGui::Separator();
 	ImGui::DragFloat("移動の速さ", &speed_, 0.1f, 0.01f, 10.0f);
 	ImGui::DragFloat("マウス感度", &sensitivity_, 0.0001f, 0.0001f, 0.01f, "%.4f");
+#endif
 }
 
 void VirtualDebugCamera::Serialize(json& j) const {

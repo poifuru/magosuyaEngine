@@ -1,7 +1,7 @@
-#include "GizmoWindow.h"
 #include "PCH.h"
 #include "GizmoWindow.h"
 
+#ifdef USEIMGUI
 GizmoWindow::GizmoWindow() 
 	: IEditorWindow("ギズモ", true) {
 }
@@ -39,3 +39,4 @@ void GizmoWindow::UpdateAndDraw(const EditorContext& context) {
 	}
 	ImGui::End();
 }
+#endif
