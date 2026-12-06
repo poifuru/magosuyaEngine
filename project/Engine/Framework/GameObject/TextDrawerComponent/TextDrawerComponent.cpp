@@ -78,7 +78,7 @@ void TextDrawerComponent::ImGui() {
 }
 
 void TextDrawerComponent::Serialize(json& j) const {
-	j["type"] = "TextDrawerComponent";
+	j["type"] = GetName();
 	j["texPath"] = texPath_;
 	j["text"] = text_;
 	j["position"] = { position_.x, position_.y };

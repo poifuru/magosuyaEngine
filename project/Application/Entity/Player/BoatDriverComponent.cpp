@@ -594,7 +594,7 @@ void BoatDriverComponent::ImGui() {
 }
 
 void BoatDriverComponent::Serialize(json& j) const {
-	j["type"] = "BoatDriverComponent";
+	j["type"] = GetName();
 	j["cruiseSpeed"] = cruiseSpeed_;
 	j["acceleration"] = acceleration_;
 	j["boatHeight"] = boatHeight_;

@@ -137,7 +137,7 @@ void FloatingCrateComponent::ImGui() {
 }
 
 void FloatingCrateComponent::Serialize(json& j) const {
-	j["type"] = "FloatingCrateComponent";
+	j["type"] = GetName();
 	j["hp"] = hp_;
 	j["waterSurfaceY"] = waterSurfaceY_;
 	j["bobbingSpeed"] = bobbingSpeed_;

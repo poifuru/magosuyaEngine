@@ -36,7 +36,7 @@ void DolphinNoticeHudComponent::ImGui() {
 }
 
 void DolphinNoticeHudComponent::Serialize(json& j) const {
-	j["type"] = "DolphinNoticeHudComponent";
+	j["type"] = GetName();
 }
 
 void DolphinNoticeHudComponent::Deserialize(const json& j) {

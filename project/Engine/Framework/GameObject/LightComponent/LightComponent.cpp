@@ -213,7 +213,7 @@ void LightComponent::ImGui() {
 }
 
 void LightComponent::Serialize(json& j) const {
-	j["type"] = "LightComponent";
+	j["type"] = GetName();
 	j["lightType"] = static_cast<int>(param_.index());
 
 	// オペレータに登録した処理を使う

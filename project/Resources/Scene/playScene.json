@@ -511,6 +511,15 @@
                     "type": "BoarderComponent",
                     "useRightStick": true,
                     "waterDrag": 1.5
+                },
+                {
+                    "cooldownSec": 0.4000000059604645,
+                    "deadZoneDeg": 2.0,
+                    "enabled": true,
+                    "freezeSec": 0.20000000298023224,
+                    "maxDeg": 30.0,
+                    "swingThreshold": 2.5,
+                    "type": "JoyConInputComponent"
                 }
             ],
             "name": "Player",
@@ -637,6 +646,7 @@
             "components": [
                 {
                     "goTime": 1.0,
+                    "showResult": false,
                     "type": "GameMessageHudComponent"
                 },
                 {

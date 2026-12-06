@@ -71,7 +71,7 @@ void MyEngine::Rendering::MeshRendererComponent::ImGui() {
 }
 
 void MyEngine::Rendering::MeshRendererComponent::Serialize(json& j) const {
-	j["type"] = "MeshRendererComponent";
+	j["type"] = GetName();
 	j["modelPath"] = modelPath_;
 	j["texPath"] = texPath_;
 	j["isDepthEnable"] = isDepthEnable_;

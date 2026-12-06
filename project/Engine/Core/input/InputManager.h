@@ -18,6 +18,13 @@ public:
 	//preKeys更新用
 	void EndFrame ();
 
+	// padの入力をまとめる（XInputのパッドとJoy-Con(SDL)のどちらでも反応する）
+	bool PushButton(Button b);
+	bool TriggerButton(Button b);
+	bool ReleaseButton(Button b);
+	// 倒れている量が大きいほうのスティックを返す（-1〜1、上がプラス）
+	Vector2 GetStick(LR dir);
+
 	RawInput* GetRawInput () { return rawInput_.get (); }
 	GamePad* GetGamePad () { return gamePad_.get (); }
 	SdlDevice* GetSdlDevice() { return sdl_.get(); }

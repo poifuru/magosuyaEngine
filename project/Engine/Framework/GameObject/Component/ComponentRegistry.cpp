@@ -48,6 +48,8 @@ const std::vector<ComponentEntry>& ComponentRegistry::GetEntries() {
 		REGISTER_COMPONENT(RoughSeaComponent, "Rough Sea", "Gameplay"),
 		REGISTER_COMPONENT(StageSelectComponent, "Stage Select", "Gameplay"),
 		REGISTER_COMPONENT(EnergyItemComponent, "Energy Item", "Gameplay"),
+		// --- Input ---
+		REGISTER_COMPONENT(JoyConInputComponent, "JoyCon Input", "Input"),
 	};
 	return entries;
 }
@@ -58,7 +60,7 @@ void ComponentRegistry::DrawAddComponentMenu(GameObject* obj) {
 	if (!obj) return;
 	const auto& entries = GetEntries();
 	// 表示したいカテゴリ一覧
-	const char* categories[] = { "Rendering", "Camera", "Lighting", "Gameplay" };
+	const char* categories[] = { "Rendering", "Camera", "Lighting", "Gameplay", "Input"};
 	for (size_t c = 0; c < sizeof(categories) / sizeof(categories[0]); ++c) {
 		const char* category = categories[c];
 		// カテゴリごとのサブメニューを開く

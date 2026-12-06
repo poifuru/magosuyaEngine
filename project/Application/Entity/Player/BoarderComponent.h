@@ -6,6 +6,8 @@
 
 using json = nlohmann::json;
 
+class JoyConInputComponent;
+
 // ボートにロープで引かれて水面を滑るボーダー
 // ・スティックで横向きの力をかけて、ロープの振り出し角を変える（水上でも慣性が効く）
 // ・高さは水面（Gerstner + 波紋）に乗る
@@ -145,6 +147,9 @@ private:
 	float lastTakeoffCrest_ = 0.0f; // 直前の踏み切りの山の高さ[m]
 	Vector3 lastTakeoffPos_{};      // 直前の踏み切りの位置（デバッグ表示）
 	Vector3 lastTakeoffNormal_ = { 0.0f, 1.0f, 0.0f }; // 直前の踏み切りの水面の法線（デバッグ表示）
+
+	// ジョイコンで操作する
+	JoyConInputComponent* joyCon_ = nullptr;
 
 	// --- 調整用の記録（普通の航跡とイルカの波で、踏み切りの値と高さを比べる） ---
 	struct JumpLog {

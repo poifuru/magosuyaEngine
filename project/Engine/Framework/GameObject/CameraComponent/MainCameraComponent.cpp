@@ -43,7 +43,7 @@ void MainCameraComponent::UpdateMatrix() {
 }
 
 void MainCameraComponent::Serialize(json& j) const {
-	j["type"] = "MainCameraComponent";
+	j["type"] = GetName();
 	j["near"] = near_;
 	j["far"] = far_;
 }

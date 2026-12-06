@@ -25,3 +25,4 @@
 #include "DolphinEventComponent.h"
 #include "RoughSeaComponent.h"
 #include "GpuEmitterComponent.h"
+#include "JoyConInputComponent.h"

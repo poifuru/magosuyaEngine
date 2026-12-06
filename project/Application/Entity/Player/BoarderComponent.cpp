@@ -10,8 +10,7 @@
 #include "WaterSurfaceComponent.h"
 #include "BoatWakeComponent.h"
 #include "LineRenderer.h"
-#include <algorithm>
-#include <cmath>
+#include "JoyConInputComponent.h"
 
 void BoarderComponent::Initialize() {
 	if (isInitialized_) return;
@@ -28,6 +27,10 @@ void BoarderComponent::Update() {
 
 	float dt = Time::GetDeltaTime();
 	if (dt <= 0.0f) return;
+	
+	// JoyConInputComponentを取得する
+	if (!joyCon_) { joyCon_ = gameObject_->GetComponent<JoyConInputComponent>(); }
+	if (joyCon_)  { joyCon_->Evaluate(Time::GetUnscaledDeltaTime()); }
 
 	// 船（BoatWakeComponent を持っているオブジェクト）を探す
 	auto* wake = gameObject_->FindComponentInScene<BoatWakeComponent>();
@@ -131,9 +134,12 @@ void BoarderComponent::UpdateBoard(float dt) {
 	// 無効中は押していないことにする
 	// jumpReleased にも jumpEnabled_ を掛けるのは、押しっぱなしのまま無効になった瞬間に
 	// 「前フレーム押してた・今フレーム離した」= リリース判定になってジャンプが出てしまうのを防ぐため
-	bool jumpHeld = jumpEnabled_ && IsJumpHeld();
-	bool jumpReleased = jumpEnabled_ && wasJumpHeld_ && !jumpHeld;
+	bool jumpHeld    = jumpEnabled_ && IsJumpHeld();
+	bool jumpPressed = jumpHeld && !wasJumpHeld_;
 	wasJumpHeld_ = jumpHeld;
+
+	bool swingJump     = jumpEnabled_ && joyCon_ && joyCon_->IsJumpTriggered();  // JoyConを振り上げた瞬間
+	bool jumpTriggered = jumpPressed || swingJump;
 
 	if (state_ == State::Riding) {
 		t.translate.y = waterY_;
@@ -155,8 +161,8 @@ void BoarderComponent::UpdateBoard(float dt) {
 		float decay = (surfaceRise_ < 0.0f) ? descendDecay_ : riseMemoryDecay_;
 		riseMemory_ = std::clamp((std::max)(surfaceRise_, riseMemory_ - decay * dt), 0.0f, maxRiseMemory_);
 
-		// 押している間ためて、離した瞬間にジャンプ
-		if (jumpReleased) {
+		// 押した瞬間にジャンプ
+		if (jumpTriggered) {
 			// 高さを先に決めて、その高さに届く初速 √(2gH) で打ち上げる
 			// 踏み切った位置の山の高さも足す（山で離すほど高い）
 			float crest = waterY_ - restWaterY_;
@@ -268,6 +274,11 @@ float BoarderComponent::ReadSwingInput() const {
 		Vector2 stick = input->GetGamePad()->GetStick(useRightStick_ ? LR::Right : LR::Left);
 		if (stick.x != 0.0f) { x = stick.x; }
 	}
+
+	if(joyCon_ && joyCon_->IsActive()) {
+		x += joyCon_->GetSteer();
+	}
+	
 	return std::clamp(x, -1.0f, 1.0f);
 }
 
@@ -292,7 +303,7 @@ void BoarderComponent::ImGui() {
 		float nowCrest = waterY_ - restWaterY_;
 		float nowRaw = 0.0f;
 		float nowHeight = CalcJumpHeight(riseMemory_, nowCrest, &nowRaw);
-		ImGui::Text("今離すと -> %.1f m（上限前 %.1f m、山の高さ %.2f m）", nowHeight, nowRaw, nowCrest);
+		ImGui::Text("今押すと -> %.1f m（上限前 %.1f m、山の高さ %.2f m）", nowHeight, nowRaw, nowCrest);
 		if (ImGui::Button("最高記録をリセット")) { bestJumpHeight_ = 0.0f; }
 	}
 
@@ -389,7 +400,7 @@ void BoarderComponent::ImGui() {
 }
 
 void BoarderComponent::Serialize(json& j) const {
-	j["type"] = "BoarderComponent";
+	j["type"] = GetName();
 
 	// ロープ・横移動
 	j["ropeLength"] = ropeLength_;

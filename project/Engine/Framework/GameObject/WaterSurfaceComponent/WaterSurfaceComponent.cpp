@@ -330,7 +330,7 @@ void WaterSurfaceComponent::SampleGerstnerSlope(float x, float z, float& dhdx, f
 
 void WaterSurfaceComponent::Serialize(json& j) const {
 	Component::Serialize(j);
-	j["type"] = "WaterSurfaceComponent";
+	j["type"] = GetName();
 	j["numActiveWaves"] = numActiveWaves_;
 
 	j["TexturePath"] = texPath_;

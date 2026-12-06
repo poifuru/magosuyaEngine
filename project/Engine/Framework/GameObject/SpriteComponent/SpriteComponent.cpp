@@ -164,7 +164,7 @@ void SpriteComponent::ImGui() {
 }
 
 void SpriteComponent::Serialize(json& j) const {
-	j["type"] = "SpriteComponent";
+	j["type"] = GetName();
 	j["texPath"] = texPath_;
 	j["position"] = { position_.x, position_.y };
 	j["size"] = { size_.x, size_.y };

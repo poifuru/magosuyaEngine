@@ -101,7 +101,7 @@ void VirtualDebugCamera::ImGui() {
 
 void VirtualDebugCamera::Serialize(json& j) const {
 	VirtualCameraComponent::Serialize(j);
-	j["type"] = "VirtualDebugCamera";
+	j["type"] = GetName();
 	j["speed"] = speed_;
 	j["sensitivity"] = sensitivity_;
 }

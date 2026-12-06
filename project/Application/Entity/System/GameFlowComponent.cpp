@@ -169,7 +169,7 @@ void GameFlowComponent::ImGui() {
 }
 
 void GameFlowComponent::Serialize(json& j) const {
-	j["type"] = "GameFlowComponent";
+	j["type"] = GetName();
 	j["countdownTime"] = countdownTime_;
 	j["endingTime"] = endingTime_;
 	j["resultInputDelay"] = resultInputDelay_;

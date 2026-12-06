@@ -25,6 +25,12 @@ void SdlDevice::Update() {
 		if (e.type == SDL_EVENT_GAMEPAD_REMOVED && e.gdevice.which == id_) Close();
 	}
 
+	// ボタンの状態更新
+	std::copy(std::begin(cur_), std::end(cur_), std::begin(pre_));   // 前フレームの状態として保存
+	for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) {
+		cur_[i] = device_ && SDL_GetGamepadButton(device_, static_cast<SDL_GamepadButton>(i));
+	}
+
 	// device_が接続されているときの更新処理
 	if (device_) {
 		float v[3];
@@ -72,6 +78,23 @@ void SdlDevice::Open(SDL_JoystickID id) {
 	}
 }
 
+Vector2 SdlDevice::GetStick(LR dir) const {
+	if (!device_) return {};
+	const SDL_GamepadAxis ax = (dir == LR::Left) ? SDL_GAMEPAD_AXIS_LEFTX : SDL_GAMEPAD_AXIS_RIGHTX;
+	const SDL_GamepadAxis ay = (dir == LR::Left) ? SDL_GAMEPAD_AXIS_LEFTY : SDL_GAMEPAD_AXIS_RIGHTY;
+
+	Vector2 v = {
+		 SDL_GetGamepadAxis(device_, ax) / 32767.0f,
+		-SDL_GetGamepadAxis(device_, ay) / 32767.0f,   // SDLは下がプラスなので、XInputに合わせて反転
+	};
+	v.x = std::clamp(v.x, -1.0f, 1.0f);   // -32768 のとき -1 を少し超えるので
+	v.y = std::clamp(v.y, -1.0f, 1.0f);
+
+	if (std::abs(v.x) < stickDeadZone_) v.x = 0.0f;
+	if (std::abs(v.y) < stickDeadZone_) v.y = 0.0f;
+	return v;
+}
+
 void SdlDevice::Close() {
 	if (!device_) return;           // 二重に閉じるのを防ぐ
 	SDL_CloseGamepad(device_);
@@ -79,5 +102,9 @@ void SdlDevice::Close() {
 	id_     = 0;                    // SDLのIDは1から始まるので、0を「なし」として使える
 	gyro_   = {};
 	accel_  = {};                   // 抜けたあとに古い値が残らないように
+	for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) {
+		cur_[i] = false;
+		pre_[i] = false;
+	}
 	Logger::GetInstance()->Log("[SDL] 切断\n");
 }

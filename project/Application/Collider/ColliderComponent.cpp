@@ -57,7 +57,7 @@ void ColliderComponent::ImGui() {
 }
 
 void ColliderComponent::Serialize(json& j) const {
-	j["type"] = "ColliderComponent";
+	j["type"] = GetName();
 	j["radius"] = radius_;
 }
 

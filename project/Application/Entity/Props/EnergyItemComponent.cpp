@@ -86,7 +86,7 @@ void EnergyItemComponent::ImGui() {
 }
 
 void EnergyItemComponent::Serialize(json& j) const {
-	j["type"] = "EnergyItemComponent";
+	j["type"] = GetName();
 	j["healAmount"] = healAmount_;
 	j["waterSurfaceY"] = waterSurfaceY_;
 	j["lifetime"] = lifetime_;

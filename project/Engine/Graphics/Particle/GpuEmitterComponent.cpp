@@ -90,7 +90,7 @@ void GpuEmitterComponent::ImGui() {
 }
 
 void GpuEmitterComponent::Serialize(json& j) const {
-	j["type"] = "GpuEmitterComponent";   // ComponentRegistry の REGISTER_COMPONENT の型名と同じにする
+	j["type"] = GetName();   // ComponentRegistry の REGISTER_COMPONENT の型名と同じにする
 	j["effectName"] = effectName_;
 	j["playOnStart"] = playOnStart_;
 	j["offset"] = { offset_.x, offset_.y, offset_.z };

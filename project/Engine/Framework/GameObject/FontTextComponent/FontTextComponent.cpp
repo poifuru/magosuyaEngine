@@ -381,7 +381,7 @@ void FontTextComponent::ImGui() {
 }
 
 void FontTextComponent::Serialize(json& j) const {
-	j["type"] = "FontTextComponent";
+	j["type"] = GetName();
 	j["fontPath"] = fontPath_;
 	j["bakeSize"] = bakeSize_;
 	j["text"] = text_;

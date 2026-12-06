@@ -208,7 +208,7 @@ void VirtualFollowCamera::ImGui() {
 
 void VirtualFollowCamera::Serialize(json& j) const {
 	VirtualCameraComponent::Serialize(j);
-	j["type"] = "VirtualFollowCamera";
+	j["type"] = GetName();
 	j["targetName"] = targetName_;
 	j["offset"] = { offset_.x, offset_.y, offset_.z };
 	j["targetOffsetY"] = targetOffsetY_;

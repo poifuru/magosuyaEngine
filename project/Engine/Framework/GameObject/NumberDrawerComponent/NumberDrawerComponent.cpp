@@ -82,7 +82,7 @@ void NumberDrawerComponent::ImGui() {
 }
 
 void NumberDrawerComponent::Serialize(json& j) const {
-	j["type"] = "NumberDrawerComponent";
+	j["type"] = GetName();
 	j["texPath"] = texPath_;
 	j["value"] = value_;
 	j["position"] = { position_.x, position_.y };

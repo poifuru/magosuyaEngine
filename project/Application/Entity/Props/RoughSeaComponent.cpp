@@ -211,7 +211,7 @@ void RoughSeaComponent::ImGui() {
 }
 
 void RoughSeaComponent::Serialize(json& j) const {
-	j["type"] = "RoughSeaComponent";
+	j["type"] = GetName();
 	j["warningTime"] = warningTime_;
 	j["riseTime"] = riseTime_;
 	j["peakTime"] = peakTime_;

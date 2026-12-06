@@ -63,7 +63,7 @@ void GameMessageHudComponent::ImGui() {
 }
 
 void GameMessageHudComponent::Serialize(json& j) const {
-	j["type"] = "GameMessageHudComponent";
+	j["type"] = GetName();
 	j["goTime"] = goTime_;
 	j["showResult"] = showResult_;
 }

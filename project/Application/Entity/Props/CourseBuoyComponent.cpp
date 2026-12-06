@@ -200,7 +200,7 @@ void CourseBuoyComponent::CollectRenderData(MyEngine::Rendering::RenderCollector
 }
 
 void CourseBuoyComponent::Serialize(json& j) const {
-	j["type"] = "CourseBuoyComponent";
+	j["type"] = GetName();
 	j["isVisible"] = isVisible_;
 	j["buoyScale"] = buoyScale_;
 	j["floatOnWater"] = floatOnWater_;

@@ -152,7 +152,7 @@ void BoatWakeComponent::ImGui() {
 }
 
 void BoatWakeComponent::Serialize(json& j) const {
-	j["type"] = "BoatWakeComponent";
+	j["type"] = GetName();
 	j["spawnInterval"] = spawnInterval_;
 	j["maxLifetime"] = maxLifetime_;
 	j["trailWidth"] = trailWidth_;

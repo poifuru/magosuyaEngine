@@ -206,7 +206,7 @@ void SkyboxComponent::SetTexture(const std::string& filePath) {
 }
 
 void SkyboxComponent::Serialize(json& j) const {
-	j["type"] = "SkyboxComponent";
+	j["type"] = GetName();
 	j["texturePath"] = texturePath_;
 }
 

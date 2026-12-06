@@ -539,7 +539,7 @@ void DolphinEventComponent::ImGui() {
 }
 
 void DolphinEventComponent::Serialize(json& j) const {
-	j["type"] = "DolphinEventComponent";
+	j["type"] = GetName();
 	j["isVisible"] = isVisible_;
 	j["modelPath"] = modelPath_;
 	j["texturePath"] = texturePath_;

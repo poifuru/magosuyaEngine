@@ -173,7 +173,7 @@ void StageSelectComponent::ImGui() {
 }
 
 void StageSelectComponent::Serialize(json& j) const {
-	j["type"] = "StageSelectComponent";
+	j["type"] = GetName();
 	j["detailObjectName"] = detailObjectName_;
 	j["stickThreshold"] = stickThreshold_;
 }
