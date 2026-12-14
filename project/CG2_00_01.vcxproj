@@ -331,6 +331,7 @@ copy "$(SolutionDir)externals\SDL3\lib\SDL3.dll" "$(TargetDir)SDL3.dll"</Command
     <ClCompile Include="Engine\Graphics\Particle\GpuParticlePool.cpp" />
     <ClCompile Include="Engine\Graphics\Particle\GpuParticleSystem.cpp" />
     <ClCompile Include="Application\Entity\Player\JoyConInputComponent.cpp" />
+    <ClCompile Include="Application\Entity\System\GameFlowStates.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Engine\Common\Utility\MathFunction.cpp" />
     <ClCompile Include="Engine\Framework\Object\2d\Sprite.cpp" />
@@ -579,6 +580,7 @@ copy "$(SolutionDir)externals\SDL3\lib\SDL3.dll" "$(TargetDir)SDL3.dll"</Command
     <ClInclude Include="Engine\Graphics\Particle\GpuParticlePipelines.h" />
     <ClInclude Include="Engine\Core\input\SdlDevice.h" />
     <ClInclude Include="Application\Entity\Player\JoyConInputComponent.h" />
+    <ClInclude Include="Application\Entity\System\GameFlowStates.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

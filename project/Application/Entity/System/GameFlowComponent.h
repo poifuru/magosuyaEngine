@@ -39,6 +39,9 @@ public:
 	float GetAverageHeight() const;   // このプレイでの平均[m]（着水したジャンプの平均。跳んでいなければ 0）
 	bool IsNewRecord() const { return isNewRecord_; } // このプレイで自己ベストを更新したか
 
+	BoatDriverComponent* GetBoat() { return boat_; }
+	BoarderComponent* GetBoarder() { return boarder_; }
+
 private:
 	bool FindReferences();      // 船とボーダーを探す（見つかるまで毎フレーム試す）
 	void StartRace();           // 最初のフレームで1回だけ：船を止めて、操作を止める

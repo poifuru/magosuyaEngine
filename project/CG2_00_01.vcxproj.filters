@@ -153,7 +153,8 @@
     <ClCompile Include="Engine\Graphics\Particle\ParticleData.cpp" />
     <ClCompile Include="Engine\Core\input\SdlDevice.cpp" />
     <ClCompile Include="Engine\Core\input\ConvertMotionData.cpp" />
-    <ClCompile Include="Engine\Framework\GameObject\JoyConInputComponent\JoyConInputComponent.cpp" />
+    <ClCompile Include="Application\Entity\Player\JoyConInputComponent.cpp" />
+    <ClCompile Include="Application\Entity\System\GameFlowStates.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="application\scene\BaseScene.h" />
@@ -338,7 +339,8 @@
     <ClInclude Include="Engine\Graphics\Particle\GpuParticlePipelines.h" />
     <ClInclude Include="Engine\Core\input\SdlDevice.h" />
     <ClInclude Include="Engine\Core\input\ConvertMotionData.h" />
-    <ClInclude Include="Engine\Framework\GameObject\JoyConInputComponent\JoyConInputComponent.h" />
+    <ClInclude Include="Application\Entity\Player\JoyConInputComponent.h" />
+    <ClInclude Include="Application\Entity\System\GameFlowStates.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine\Render\PSO\RootSignatureManager.h" />
