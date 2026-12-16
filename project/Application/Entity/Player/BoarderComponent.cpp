@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include "BoarderComponent.h"
+#include "BoarderStates.h"
 #include "GameObject.h"
 #include "BaseScene.h"
 #include "Time.h"
@@ -12,9 +13,14 @@
 #include "LineRenderer.h"
 #include "JoyConInputComponent.h"
 
+// 最初は滑走中（Initialize より先に Update が呼ばれても state_ が空にならないように、ここで入れておく）
+BoarderComponent::BoarderComponent() : state_(std::make_unique<BoarderRidingState>()) {}
+BoarderComponent::~BoarderComponent() = default;
+
 void BoarderComponent::Initialize() {
 	if (isInitialized_) return;
-	state_ = State::Riding;
+	state_ = std::make_unique<BoarderRidingState>(); // 最初は滑走中（Enter でやることはないので直接入れる）
+	nextState_.reset();
 	angle_ = 0.0f;
 	angleVel_ = 0.0f;
 	hasPrevBoatPos_ = false;
@@ -67,7 +73,7 @@ void BoarderComponent::UpdateBoat(float dt, const Vector3& boatPos, float boatYa
 void BoarderComponent::UpdateRope(float dt) {
 	// 振り出し角に力をかける（水上でも慣性が効くので、直前の入力で向きを変えられない）
 	float input = ReadSwingInput();
-	bool inAir = (state_ == State::Airborne);
+	bool inAir = (GetState() == State::Airborne);
 
 	float accel = input * edgeAccel_ * (inAir ? airControl_ : 1.0f) // エッジで切る（空中はほぼ効かない）
 		- angle_ * ropePull_                                          // ロープが真後ろへ引き戻す
@@ -109,11 +115,11 @@ void BoarderComponent::UpdateBoard(float dt) {
 	auto& t = gameObject_->GetTransform();
 
 	auto* water = gameObject_->FindComponentInScene<WaterSurfaceComponent>();
-	auto* wake = gameObject_->FindComponentInScene<BoatWakeComponent>();
-	if (!water || !wake) return;
+	wake_ = gameObject_->FindComponentInScene<BoatWakeComponent>();
+	if (!water || !wake_) return;
 
 	// 波紋は GPU から1フレーム遅れで届く
-	auto& query = wake->GetWaterQuery();
+	auto& query = wake_->GetWaterQuery();
 	query.SetQueryPoint(kQuerySlot, t.translate.x, t.translate.z);
 	const auto& r = query.GetResult(kQuerySlot);
 
@@ -121,16 +127,17 @@ void BoarderComponent::UpdateBoard(float dt) {
 	float gdx = 0.0f, gdz = 0.0f;
 	water->SampleGerstnerSlope(t.translate.x, t.translate.z, gdx, gdz);
 	waterY_ = water->SampleGerstnerHeight(t.translate.x, t.translate.z) + r.height;
-	Vector2 grad = { gdx + r.dhdx, gdz + r.dhdz };
+	surfaceGrad_ = { gdx + r.dhdx, gdz + r.dhdz };
 
 	// 足元の水面が持ち上がる速さ
 	// 航跡は船と一緒に動くので、船に対する相対速度で「どれだけ横切っているか」を見る
 	Vector2 relVel = horizVel_ - boatVel_;
-	surfaceRise_ = grad.x * relVel.x + grad.y * relVel.y;
+	surfaceRise_ = surfaceGrad_.x * relVel.x + surfaceGrad_.y * relVel.y;
 
 	riseHistory_[historyIndex_] = surfaceRise_;
 	historyIndex_ = (historyIndex_ + 1) % kHistorySize;
 
+	// ジャンプの入力は、空中でも毎フレーム読む（wasJumpHeld_ を正しく更新し続けるため）
 	// 無効中は押していないことにする
 	// jumpReleased にも jumpEnabled_ を掛けるのは、押しっぱなしのまま無効になった瞬間に
 	// 「前フレーム押してた・今フレーム離した」= リリース判定になってジャンプが出てしまうのを防ぐため
@@ -138,93 +145,124 @@ void BoarderComponent::UpdateBoard(float dt) {
 	bool jumpPressed = jumpHeld && !wasJumpHeld_;
 	wasJumpHeld_ = jumpHeld;
 
-	bool swingJump     = jumpEnabled_ && joyCon_ && joyCon_->IsJumpTriggered();  // JoyConを振り上げた瞬間
-	bool jumpTriggered = jumpPressed || swingJump;
+	bool swingJump = jumpEnabled_ && joyCon_ && joyCon_->IsJumpTriggered();  // JoyConを振り上げた瞬間
+	jumpTriggered_ = jumpPressed || swingJump;
 
-	if (state_ == State::Riding) {
-		t.translate.y = waterY_;
+	// ここから先（滑走・踏み切り・落下・着水）は今のステートに任せる
+	if (state_) { state_->Update(*this, dt); }
 
-		// 滑っている間：ボードが水を押しのけて、細い航跡を立てる
-		if (rideWaveStrength_ > 0.0f || rideFoam_ > 0.0f) {
-			WaveSource src{};
-			src.position = { t.translate.x, t.translate.z };
-			src.velocity = horizVel_;
-			src.radius = rideWaveRadius_;
-			src.strength = rideWaveStrength_;
-			src.foam = rideFoam_;
-			wake->AddWaveSource(src);
-		}
+	// Update の中で ChangeState されていたら、ここで切り替える（同じフレームのうちに切り替わる）
+	ApplyStateChange();
+}
 
-		// 直近の最大値を覚えておく（ボタンが少し遅れても許す）
-		// 山を越えて下りに入ったら（足元の水面が下がっている）、勢いを早く失う
-		// → 斜面の途中は「早すぎ」、山のてっぺんが「ちょうど」、下りに入ってからは「遅すぎ」
-		float decay = (surfaceRise_ < 0.0f) ? descendDecay_ : riseMemoryDecay_;
-		riseMemory_ = std::clamp((std::max)(surfaceRise_, riseMemory_ - decay * dt), 0.0f, maxRiseMemory_);
+void BoarderComponent::ChangeState(std::unique_ptr<BoarderStates> next) {
+	// すぐには切り替えない。予約だけしておく
+	nextState_ = std::move(next);
+}
 
-		// 押した瞬間にジャンプ
-		if (jumpTriggered) {
-			// 高さを先に決めて、その高さに届く初速 √(2gH) で打ち上げる
-			// 踏み切った位置の山の高さも足す（山で離すほど高い）
-			float crest = waterY_ - restWaterY_;
-			float rawHeight = 0.0f;
-			float height = CalcJumpHeight(riseMemory_, crest, &rawHeight);
-			vy_ = std::sqrt(2.0f * gravity_ * height);
-			lastTakeoffRise_ = riseMemory_;
-			lastTakeoffCrest_ = crest;
+void BoarderComponent::ApplyStateChange() {
+	if (!nextState_) return;
 
-			// 斜面の上り方向（∇h の向き）へ押し出す = ジャンプ台に投げ出されて波を越えていく
-			// （法線 n = (-∂h/∂x, 1, -∂h/∂z) の横成分は「来た側」を向くので、そのまま使うと押し戻されてしまう）
-			// 横の位置はロープの振り子が決めているので、横に押し出す速さは振り出し角の角速度に変える
-			// 山のてっぺんは傾き ≒ 0 なのでほぼ真上、斜面の途中で離すと横に流れる
-			// 高さは上の vy_ で決めたまま。高さのルールと向きのルールを分けておく
-			Vector2 kickXZ = { grad.x * vy_ * slopeKick_, grad.y * vy_ * slopeKick_ };
-			Vector2 right = { boatDir_.y, -boatDir_.x };
-			Vector2 ropeTangent = boatDir_ * std::sin(angle_) + right * std::cos(angle_); // 振り出し角が増える向き
-			float kick = kickXZ.x * ropeTangent.x + kickXZ.y * ropeTangent.y;
-			if (ropeLength_ > 0.001f) {
-				angleVel_ += kick / ropeLength_;
-			}
+	if (state_) { state_->Exit(*this); }
+	state_ = std::move(nextState_);
+	state_->Enter(*this);
+}
 
-			// デバッグ表示用
-			lastTakeoffPos_ = { t.translate.x, waterY_, t.translate.z };
-			lastTakeoffNormal_ = Math::Normalize(Vector3{ -grad.x, 1.0f, -grad.y });
+BoarderComponent::State BoarderComponent::GetState() const {
+	if (!state_) return State::Riding; // Initialize の前
+	return state_->GetState();
+}
 
-			// 調整用に記録（着水したら actualHeight を入れる）
-			jumpLog_[jumpLogCount_ % kJumpLogSize] = { riseMemory_, crest, kick, rawHeight, height, -1.0f };
-			jumpLogCount_++;
+void BoarderComponent::RideOnSurface(float dt) {
+	auto& t = gameObject_->GetTransform();
+	t.translate.y = waterY_;
 
-			state_ = State::Airborne;
-			takeoffWaterY_ = waterY_;
-			currentJumpHeight_ = 0.0f;
-		}
+	// 滑っている間：ボードが水を押しのけて、細い航跡を立てる
+	if (rideWaveStrength_ > 0.0f || rideFoam_ > 0.0f) {
+		WaveSource src{};
+		src.position = { t.translate.x, t.translate.z };
+		src.velocity = horizVel_;
+		src.radius = rideWaveRadius_;
+		src.strength = rideWaveStrength_;
+		src.foam = rideFoam_;
+		wake_->AddWaveSource(src);
 	}
-	else { // Airborne
-		vy_ -= gravity_ * dt;
-		t.translate.y += vy_ * dt;
-		currentJumpHeight_ = (std::max)(currentJumpHeight_, t.translate.y - takeoffWaterY_);
 
-		// 着地
-		if (t.translate.y <= waterY_ && vy_ < 0.0f) {
-			// 着水：落ちる速さに比例して水面を押し込む（1フレームだけ）→ 円い波紋が広がる
-			lastLandingDepth_ = (std::min)(-vy_ * landingDepthScale_, maxLandingDepth_);
-			WaveSource splash{};
-			splash.position = { t.translate.x, t.translate.z };
-			splash.velocity = horizVel_;
-			splash.radius = landingRadius_;
-			splash.strength = 0.0f; // 動きの波は滑っている方で入れるので、ここは押し込みだけ
-			splash.impulse = -lastLandingDepth_;
-			splash.foam = landingFoam_;
-			wake->AddWaveSource(splash);
+	// 直近の最大値を覚えておく（ボタンが少し遅れても許す）
+	// 山を越えて下りに入ったら（足元の水面が下がっている）、勢いを早く失う
+	// → 斜面の途中は「早すぎ」、山のてっぺんが「ちょうど」、下りに入ってからは「遅すぎ」
+	float decay = (surfaceRise_ < 0.0f) ? descendDecay_ : riseMemoryDecay_;
+	riseMemory_ = std::clamp((std::max)(surfaceRise_, riseMemory_ - decay * dt), 0.0f, maxRiseMemory_);
+}
 
-			t.translate.y = waterY_;
-			state_ = State::Riding;
-			riseMemory_ = 0.0f;
-			lastJumpHeight_ = currentJumpHeight_;
-			bestJumpHeight_ = (std::max)(bestJumpHeight_, lastJumpHeight_);
-			if (jumpLogCount_ > 0) {
-				jumpLog_[(jumpLogCount_ - 1) % kJumpLogSize].actualHeight = currentJumpHeight_;
-			}
-		}
+void BoarderComponent::Takeoff() {
+	auto& t = gameObject_->GetTransform();
+	const Vector2& grad = surfaceGrad_;
+
+	// 高さを先に決めて、その高さに届く初速 √(2gH) で打ち上げる
+	// 踏み切った位置の山の高さも足す（山で離すほど高い）
+	float crest = waterY_ - restWaterY_;
+	float rawHeight = 0.0f;
+	float height = CalcJumpHeight(riseMemory_, crest, &rawHeight);
+	vy_ = std::sqrt(2.0f * gravity_ * height);
+	lastTakeoffRise_ = riseMemory_;
+	lastTakeoffCrest_ = crest;
+
+	// 斜面の上り方向（∇h の向き）へ押し出す = ジャンプ台に投げ出されて波を越えていく
+	// （法線 n = (-∂h/∂x, 1, -∂h/∂z) の横成分は「来た側」を向くので、そのまま使うと押し戻されてしまう）
+	// 横の位置はロープの振り子が決めているので、横に押し出す速さは振り出し角の角速度に変える
+	// 山のてっぺんは傾き ≒ 0 なのでほぼ真上、斜面の途中で離すと横に流れる
+	// 高さは上の vy_ で決めたまま。高さのルールと向きのルールを分けておく
+	Vector2 kickXZ = { grad.x * vy_ * slopeKick_, grad.y * vy_ * slopeKick_ };
+	Vector2 right = { boatDir_.y, -boatDir_.x };
+	Vector2 ropeTangent = boatDir_ * std::sin(angle_) + right * std::cos(angle_); // 振り出し角が増える向き
+	float kick = kickXZ.x * ropeTangent.x + kickXZ.y * ropeTangent.y;
+	if (ropeLength_ > 0.001f) {
+		angleVel_ += kick / ropeLength_;
+	}
+
+	// デバッグ表示用
+	lastTakeoffPos_ = { t.translate.x, waterY_, t.translate.z };
+	lastTakeoffNormal_ = Math::Normalize(Vector3{ -grad.x, 1.0f, -grad.y });
+
+	// 調整用に記録（着水したら actualHeight を入れる）
+	jumpLog_[jumpLogCount_ % kJumpLogSize] = { riseMemory_, crest, kick, rawHeight, height, -1.0f };
+	jumpLogCount_++;
+
+	takeoffWaterY_ = waterY_;
+	currentJumpHeight_ = 0.0f;
+}
+
+bool BoarderComponent::Fall(float dt) {
+	auto& t = gameObject_->GetTransform();
+	vy_ -= gravity_ * dt;
+	t.translate.y += vy_ * dt;
+	currentJumpHeight_ = (std::max)(currentJumpHeight_, t.translate.y - takeoffWaterY_);
+
+	// 落ちてきて水面より下に来たら着水
+	return (t.translate.y <= waterY_ && vy_ < 0.0f);
+}
+
+void BoarderComponent::Land() {
+	auto& t = gameObject_->GetTransform();
+
+	// 着水：落ちる速さに比例して水面を押し込む（1フレームだけ）→ 円い波紋が広がる
+	lastLandingDepth_ = (std::min)(-vy_ * landingDepthScale_, maxLandingDepth_);
+	WaveSource splash{};
+	splash.position = { t.translate.x, t.translate.z };
+	splash.velocity = horizVel_;
+	splash.radius = landingRadius_;
+	splash.strength = 0.0f; // 動きの波は滑っている方で入れるので、ここは押し込みだけ
+	splash.impulse = -lastLandingDepth_;
+	splash.foam = landingFoam_;
+	wake_->AddWaveSource(splash);
+
+	t.translate.y = waterY_;
+	riseMemory_ = 0.0f;
+	lastJumpHeight_ = currentJumpHeight_;
+	bestJumpHeight_ = (std::max)(bestJumpHeight_, lastJumpHeight_);
+	if (jumpLogCount_ > 0) {
+		jumpLog_[(jumpLogCount_ - 1) % kJumpLogSize].actualHeight = currentJumpHeight_;
 	}
 }
 
@@ -295,7 +333,7 @@ void BoarderComponent::ImGui() {
 
 	// 状態の確認
 	if (ImGui::CollapsingHeader("状態", ImGuiTreeNodeFlags_DefaultOpen)) {
-		ImGui::Text("状態: %s", state_ == State::Riding ? "滑走中" : "空中");
+		ImGui::Text("状態: %s", state_ ? state_->GetDisplayName() : "未初期化");
 		ImGui::Text("振り出し角 %.2f rad（角速度 %.2f）  速さ %.2f m/s", angle_, angleVel_, Math::Length(horizVel_));
 		ImGui::Text("水面の高さ %.3f  水面の上がる速さ %.2f m/s  猶予 %.2f", waterY_, surfaceRise_, riseMemory_);
 		ImGui::PlotLines("水面の上がる速さ", riseHistory_, kHistorySize, historyIndex_, nullptr, -5.0f, 5.0f, ImVec2(0, 60));

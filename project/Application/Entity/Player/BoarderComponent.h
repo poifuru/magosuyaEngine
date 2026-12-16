@@ -3,10 +3,13 @@
 #include "MathTypes.h"
 #include "WaterQuery.h"
 #include <nlohmann/json.hpp>
+#include <memory>
 
 using json = nlohmann::json;
 
 class JoyConInputComponent;
+class BoatWakeComponent;
+class BoarderStates; // 前方宣言（中身は BoarderStates.h。お互いを include し合わないように）
 
 // ボートにロープで引かれて水面を滑るボーダー
 // ・スティックで横向きの力をかけて、ロープの振り出し角を変える（水上でも慣性が効く）
@@ -27,8 +30,9 @@ public:
 		Airborne, // 空中
 	};
 
-	BoarderComponent() = default;
-	~BoarderComponent() override = default;
+	// unique_ptr<BoarderStates> を持つので、中身（BoarderStates.h）が見える .cpp で定義する
+	BoarderComponent();
+	~BoarderComponent() override;
 
 	void Initialize() override;
 	void Update() override;
@@ -40,7 +44,7 @@ public:
 
 	const char* GetName() const override { return "BoarderComponent"; }
 
-	State GetState() const { return state_; }
+	State GetState() const; // 今のステートに聞く
 	float GetCurrentJumpHeight() const { return currentJumpHeight_; } // 今のジャンプでここまでの最高点（水面から）[m]
 	float GetLastJumpHeight() const { return lastJumpHeight_; } // 直前のジャンプの最高到達点（水面から）[m]
 	float GetBestJumpHeight() const { return bestJumpHeight_; } // これまでの最高記録[m]
@@ -58,11 +62,27 @@ public:
 	void SetJumpEnabled(bool enabled) { jumpEnabled_ = enabled; }   // ジャンプ
 
 private:
+	// ===== ステート（BoarderStates）から使う =====
+	// 他のコンポーネントから Takeoff などを呼ばれると困るので public にはせず、ステートだけを friend にする
+	friend class BoarderRidingState;
+	friend class BoarderAirborneState;
+
+	// 次の状態を予約する（実際に切り替わるのは UpdateBoard の最後。実行中のステートを delete しないため）
+	void ChangeState(std::unique_ptr<BoarderStates> next);
+	void ApplyStateChange();     // 予約されていた次の状態に切り替える（Exit → 入れ替え → Enter）
+
+	bool IsJumpTriggered() const { return jumpTriggered_; } // このフレームでジャンプの入力があったか
+	void RideOnSurface(float dt); // 滑走中：水面に乗る・航跡・踏み切りの勢いを覚える
+	void Takeoff();               // 踏み切り：跳ぶ高さを決めて打ち上げる
+	bool Fall(float dt);          // 空中：重力で落ちる。着水したら true
+	void Land();                  // 着水：水しぶき・高さの記録
+
+private:
 	// 船の位置・進行方向・速度を更新
 	void UpdateBoat(float dt, const Vector3& boatPos, float boatYaw);
 	// ロープに沿って水平位置を決める
 	void UpdateRope(float dt);
-	// 水面に乗る・ジャンプ・着地
+	// 水面と入力を調べて、今のステートに任せる
 	void UpdateBoard(float dt);
 
 	float ReadSwingInput() const; // -1 ～ 1
@@ -128,14 +148,20 @@ private:
 	Vector2 horizVel_{};       // 水平速度[m/s]
 	float waterY_ = 0.0f;      // 足元の水面の高さ
 	float surfaceRise_ = 0.0f; // 足元の水面が持ち上がる速さ（船に対する相対速度で計算）[m/s]
+	Vector2 surfaceGrad_{};    // 足元の水面の傾き ∇h（踏み切りの向きに使う）
+	BoatWakeComponent* wake_ = nullptr; // 波を立てる先（UpdateBoard で毎フレーム探し直す）
 
 	// --- 入力の受付（GameFlowComponent が切り替える。シリアライズしない） ---
 	bool swingEnabled_ = true;
 	bool jumpEnabled_ = true;
 
+	// --- 状態 ---
+	std::unique_ptr<BoarderStates> state_;     // 今の状態
+	std::unique_ptr<BoarderStates> nextState_; // 次の状態（予約）
+
 	// --- ジャンプ ---
-	State state_ = State::Riding;
 	bool wasJumpHeld_ = false;
+	bool jumpTriggered_ = false;    // このフレームでジャンプの入力があったか（UpdateBoard で決める）
 	float riseMemory_ = 0.0f;       // 直近の surfaceRise の最大値（タイミングの猶予）
 	float vy_ = 0.0f;               // 縦の速度[m/s]
 	float takeoffWaterY_ = 0.0f;    // 踏み切った位置の水面の高さ

@@ -198,6 +198,7 @@ copy "$(SolutionDir)externals\SDL3\lib\SDL3.dll" "$(TargetDir)SDL3.dll"</Command
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Application\Entity\Player\BoarderComponent.cpp" />
+    <ClCompile Include="Application\Entity\Player\BoarderStates.cpp" />
     <ClCompile Include="Application\Entity\Player\BoatDriverComponent.cpp" />
     <ClCompile Include="Application\Entity\Player\JumpHeightHudComponent.cpp" />
     <ClCompile Include="Application\Entity\System\GameFlowComponent.cpp" />
@@ -394,6 +395,7 @@ copy "$(SolutionDir)externals\SDL3\lib\SDL3.dll" "$(TargetDir)SDL3.dll"</Command
   <ItemGroup>
     <ClInclude Include="Application\Collider\Collision.h" />
     <ClInclude Include="Application\Entity\Player\BoarderComponent.h" />
+    <ClInclude Include="Application\Entity\Player\BoarderStates.h" />
     <ClInclude Include="Application\Entity\Player\BoatDriverComponent.h" />
     <ClInclude Include="Application\Entity\Player\JumpHeightHudComponent.h" />
     <ClInclude Include="Application\Entity\System\GameFlowComponent.h" />

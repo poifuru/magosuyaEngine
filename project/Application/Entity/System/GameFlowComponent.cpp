@@ -1,17 +1,14 @@
 #include "PCH.h"
 #include "GameFlowComponent.h"
+#include "GameFlowStates.h"
 #include "BoatDriverComponent.h"
 #include "GameObject.h"
-#include "BaseScene.h"
-#include "SceneManager.h"
-#include "PlayScene.h"
-#include "StageSelectScene.h"
 #include "StageSelection.h"
 #include "StartupSceneSettings.h"
 #include "Time.h"
-#include "InputManager.h"
-#include "RawInput.h"
-#include "GamePad.h"
+
+GameFlowComponent::GameFlowComponent() = default;
+GameFlowComponent::~GameFlowComponent() = default;
 
 void GameFlowComponent::Update() {
 	if (!gameObject_) return;
@@ -25,12 +22,10 @@ void GameFlowComponent::Update() {
 	// ジャンプ中にゴールしても高さを記録できるように、Phase に関係なく毎フレーム数える
 	TrackJumps();
 
-	switch (phase_) {
-	case Phase::Ready:   UpdateReady();   break;
-	case Phase::Playing: UpdatePlaying(); break;
-	case Phase::Ending:  UpdateEnding();  break;
-	case Phase::Result:  UpdateResult();  break;
-	}
+	if (state_) { state_->Update(*this); }
+
+	// Update の中で ChangeState されていたら、ここで切り替える
+	ApplyStateChange();
 }
 
 bool GameFlowComponent::FindReferences() {
@@ -44,9 +39,7 @@ void GameFlowComponent::StartRace() {
 
 	// 同じフレームで船の Update が先に走って少し動いているかもしれないので、スタート地点に戻す
 	boat_->ResetToStart();
-	boat_->SetRunning(false);
-	boarder_->SetSwingEnabled(false);
-	boarder_->SetJumpEnabled(false);
+	// 船を止める・操作を止める、は GameFlowReadyState::Enter でやる
 
 	jumpsUsed_ = 0;
 	jumpHeights_.clear();
@@ -56,7 +49,10 @@ void GameFlowComponent::StartRace() {
 	prevBest_ = StageRecords::GetBestHeight(recordKey_);
 	isNewRecord_ = false;
 	prevBoarderState_ = boarder_->GetState();
-	ChangePhase(Phase::Ready);
+
+	// 最初の状態はすぐに入る（このフレームから GetPhase が Ready を返すように）
+	ChangeState(std::make_unique<GameFlowReadyState>());
+	ApplyStateChange();
 }
 
 void GameFlowComponent::TrackJumps() {
@@ -76,67 +72,23 @@ void GameFlowComponent::TrackJumps() {
 	prevBoarderState_ = state;
 }
 
-void GameFlowComponent::ChangePhase(Phase next) {
-	phase_ = next;
+void GameFlowComponent::ChangeState(std::unique_ptr<GameFlowStates> next) {
+	// すぐには切り替えない。予約だけしておく
+	nextState_ = std::move(next);
+}
+
+void GameFlowComponent::ApplyStateChange() {
+	if (!nextState_) return;
+
+	if (state_) { state_->Exit(*this); }
+	state_ = std::move(nextState_);
 	phaseTime_ = 0.0f;
+	state_->Enter(*this);
 }
 
-void GameFlowComponent::EndRace(EndReason reason) {
-	endReason_ = reason;
-	boarder_->SetJumpEnabled(false);
-	boat_->SetRunning(false); // 船を減速させて「終わった感」を出す
-	ChangePhase(Phase::Ending);
-}
-
-void GameFlowComponent::UpdateReady() {
-	if (phaseTime_ >= countdownTime_) {
-		boat_->SetRunning(true);
-		boarder_->SetSwingEnabled(true);
-		boarder_->SetJumpEnabled(true);
-		ChangePhase(Phase::Playing);
-	}
-}
-
-void GameFlowComponent::UpdatePlaying() {
-	// 終わるのはゴールしたときだけ（ジャンプ中にゴールしても OK。高さは着水時に記録される）
-	if (boat_->IsFinished()) {
-		EndRace(EndReason::Goal);
-	}
-}
-
-void GameFlowComponent::UpdateEnding() {
-	// 空中ならまだ数えない（着水して高さが確定してから endingTime_ 秒）
-	if (boarder_->GetState() == BoarderComponent::State::Airborne) {
-		phaseTime_ = 0.0f;
-		return;
-	}
-	if (phaseTime_ >= endingTime_) {
-		boarder_->SetSwingEnabled(false);
-		ChangePhase(Phase::Result);
-	}
-}
-
-void GameFlowComponent::UpdateResult() {
-	if (phaseTime_ < resultInputDelay_) return;
-
-	InputManager* input = InputManager::GetInstance();
-	GamePad* pad = input->GetGamePad();
-	bool padOk = pad->IsConnection();
-
-	// ESC はポーズに使っているので、ステージ選択へは BackSpace / B
-	bool retry = input->GetRawInput()->Trigger(VK_SPACE) || (padOk && pad->TriggerButton(Button::A));
-	bool back = input->GetRawInput()->Trigger(VK_BACK) || (padOk && pad->TriggerButton(Button::B));
-
-	SceneContext* context = gameObject_->GetContext();
-	SceneManager* sceneManager = context ? context->sceneManager : nullptr;
-	if (!sceneManager || sceneManager->isTransitioning()) return;
-
-	if (retry) {
-		sceneManager->ChangeSceneWithDissolve<PlayScene>(0.5f, 0.5f);
-	}
-	else if (back) {
-		sceneManager->ChangeSceneWithDissolve<StageSelectScene>(0.8f, 0.8f);
-	}
+GameFlowComponent::Phase GameFlowComponent::GetPhase() const {
+	if (!state_) return Phase::Ready; // 最初の Update の前
+	return state_->GetPhase();
 }
 
 float GameFlowComponent::GetBestHeight() const {
@@ -159,8 +111,7 @@ void GameFlowComponent::ImGui() {
 	ImGui::DragFloat("終わりの演出の時間", &endingTime_, 0.1f, 0.0f, 10.0f);
 	ImGui::DragFloat("リザルトで入力を受け付けるまで", &resultInputDelay_, 0.05f, 0.0f, 3.0f);
 
-	static const char* kPhaseNames[] = { "準備", "プレイ中", "終わりの演出", "リザルト" };
-	ImGui::Text("段階: %s（%.2f 秒）", kPhaseNames[static_cast<int>(phase_)], phaseTime_);
+	ImGui::Text("段階: %s（%.2f 秒）", state_ ? state_->GetDisplayName() : "未開始", phaseTime_);
 	ImGui::Text("ジャンプ: %d 回  最高 %.1f m  ステージ最高 %.1f m", jumpsUsed_, GetBestHeight(), StageRecords::GetBestHeight(recordKey_));
 	ImGui::Text("船: %s  プレイヤー: %s", boat_ ? "あり" : "なし", boarder_ ? "あり" : "なし");
 	ImGui::Text("記録のキー: %s", recordKey_.c_str());
